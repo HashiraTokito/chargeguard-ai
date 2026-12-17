@@ -68,7 +68,6 @@ export function evaluateDispute(
   const submitted = new Set<EvidenceKey>(uniqueSelected);
   let requiredKeys: EvidenceKey[] = [];
   let policyVersion = "Standard Issuer Ruleset v1.0";
-  let isPolicyShiftRejection = false;
 
   if (dispute.bank === "Chase" && dispute.reasonCode === "10.4") {
     if (chaseQ4PolicyShift && dispute.amount > 1000) {
@@ -124,7 +123,6 @@ export function evaluateDispute(
     (missingEvidence.includes("three_ds_token") ||
       missingEvidence.includes("signed_carrier_pod"))
   ) {
-    isPolicyShiftRejection = true;
     return {
       verdict: "LOST",
       amountDelta: -dispute.amount,

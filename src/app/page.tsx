@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Shield,
   Brain,
@@ -22,7 +22,8 @@ import type { AgentRunResult, MemoryTraceEvent } from "@/lib/agent";
 
 export default function DisputeWarRoom() {
   const [bankId, setBankId] = useState<string>("");
-  const [seeding, setSeeding] = useState<boolean>(false);
+  const [seeding, setSeeding] = useState<boolean>(true);
+  const didInitRef = useRef<boolean>(false);
   const [selectedDisputeId, setSelectedDisputeId] = useState<string>(
     DEMO_DISPUTES[0].id
   );
@@ -75,17 +76,7 @@ export default function DisputeWarRoom() {
         )
       : 0;
 
-  const initDemoBank = useCallback(async () => {
-    setSeeding(true);
-    setError(null);
-    setResultsByDispute({});
-    setCompareBaseline(null);
-    setPlaybookText("");
-    setTraces([]);
-    setSelectedDisputeId(DEMO_DISPUTES[0].id);
-    setMemoryEnabled(DEMO_DISPUTES[0].recommendedMemory);
-    setChaseQ4PolicyShift(DEMO_DISPUTES[0].recommendedPolicyShift);
-
+  const seedNewBank = useCallback(async () => {
     const newBankId = `chargeguard-${Date.now()}`;
     try {
       const res = await fetch("/api/seed", {
@@ -112,9 +103,24 @@ export default function DisputeWarRoom() {
     }
   }, []);
 
+  const initDemoBank = useCallback(async () => {
+    setSeeding(true);
+    setError(null);
+    setResultsByDispute({});
+    setCompareBaseline(null);
+    setPlaybookText("");
+    setTraces([]);
+    setSelectedDisputeId(DEMO_DISPUTES[0].id);
+    setMemoryEnabled(DEMO_DISPUTES[0].recommendedMemory);
+    setChaseQ4PolicyShift(DEMO_DISPUTES[0].recommendedPolicyShift);
+    await seedNewBank();
+  }, [seedNewBank]);
+
   useEffect(() => {
-    initDemoBank();
-  }, [initDemoBank]);
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+    void seedNewBank();
+  }, [seedNewBank]);
 
   function handleSelectDispute(dispute: DisputeCase) {
     setSelectedDisputeId(dispute.id);

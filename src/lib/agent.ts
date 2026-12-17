@@ -188,21 +188,25 @@ async function callGroqWithFallback(
   allowedKeys: Set<EvidenceKey>
 ): Promise<{ parsed: ParsedAgentOutput; modelUsed: string }> {
   const groq = getGroqClient();
-  const models = [
-    "openai/gpt-oss-120b",
-    "qwen/qwen3-32b",
-    "llama-3.3-70b-versatile",
+  const models: Array<{
+    id: string;
+    reasoning_effort: "low" | "none";
+  }> = [
+    { id: "openai/gpt-oss-120b", reasoning_effort: "low" },
+    { id: "openai/gpt-oss-20b", reasoning_effort: "low" },
+    { id: "qwen/qwen3.8-27b", reasoning_effort: "low" },
   ];
 
-  let lastError: unknown = null;
+  const attemptErrors: string[] = [];
 
-  for (const model of models) {
+  for (const { id: model, reasoning_effort } of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const completion = await groq.chat.completions.create({
           model,
           temperature: 0.1,
-          max_tokens: 900,
+          max_completion_tokens: 3000,
+          reasoning_effort,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: systemPrompt },
@@ -210,7 +214,12 @@ async function callGroqWithFallback(
           ],
         });
 
-        const rawText = completion.choices[0]?.message?.content || "{}";
+        const rawText = completion.choices[0]?.message?.content || "";
+        if (!rawText.trim()) {
+          throw new Error(
+            `Empty content returned (finish_reason=${completion.choices[0]?.finish_reason ?? "unknown"})`
+          );
+        }
         const jsonStr = extractJsonObject(rawText);
         const obj = JSON.parse(jsonStr);
 
@@ -259,15 +268,14 @@ async function callGroqWithFallback(
           },
         };
       } catch (err) {
-        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        attemptErrors.push(`${model} #${attempt}: ${msg}`);
       }
     }
   }
 
   throw new Error(
-    `All Groq models failed after retries: ${
-      lastError instanceof Error ? lastError.message : String(lastError)
-    }`
+    `All Groq models failed after retries: ${attemptErrors.join(" | ")}`
   );
 }
 
@@ -287,7 +295,7 @@ export async function runDisputeAgent(params: {
   } = params;
   const hindsight = getHindsightClient();
   const traces: MemoryTraceEvent[] = [];
-  let recalledMemories: RecalledMemoryItem[] = [];
+  const recalledMemories: RecalledMemoryItem[] = [];
 
   // 1. RECALL FROM HINDSIGHT (only when Memory is ON)
   if (memoryEnabled) {
@@ -469,6 +477,26 @@ ${memoryBlock}`;
     }
   }
 
+  // Derive fraudAlert deterministically from selected evidence + recalled entity match
+  const normalizedDevice = dispute.deviceId.toLowerCase();
+  const normalizedAddress = dispute.shippingAddress.toLowerCase();
+  const streetToken = normalizedAddress.split(",")[0]?.trim() || normalizedAddress;
+  const matchedFraudMemory = recalledMemories.find((m) => {
+    const lower = m.text.toLowerCase();
+    return (
+      (normalizedDevice.length > 0 && lower.includes(normalizedDevice)) ||
+      (normalizedAddress.length > 0 && lower.includes(normalizedAddress)) ||
+      (streetToken.length >= 6 && lower.includes(streetToken))
+    );
+  });
+  const derivedFraudAlert =
+    parsed.selectedEvidence.includes("prior_fraud_link") &&
+    Boolean(matchedFraudMemory);
+  const derivedFraudReason = derivedFraudAlert
+    ? parsed.fraudAlertReason ||
+      `Matched device (${dispute.deviceId}) or shipping address (${dispute.shippingAddress}) in Hindsight memory: ${matchedFraudMemory?.text}`
+    : undefined;
+
   return {
     disputeId: dispute.id,
     bankId,
@@ -478,8 +506,8 @@ ${memoryBlock}`;
     selectedEvidence: parsed.selectedEvidence,
     rebuttalSummary: parsed.rebuttalSummary,
     citedMemories: parsed.citedMemories,
-    fraudAlert: parsed.fraudAlert,
-    fraudAlertReason: parsed.fraudAlertReason,
+    fraudAlert: derivedFraudAlert,
+    fraudAlertReason: derivedFraudReason,
     recalledMemories,
     adjudication,
     traces,
