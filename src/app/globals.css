@@ -205,6 +205,9 @@ pre,
 }
 
 @media (max-width: 860px) {
+  .topbar {
+    position: static;
+  }
   .main-grid {
     grid-template-columns: 1fr;
   }
@@ -760,9 +763,60 @@ pre,
   font-size: 12px;
   line-height: 1.6;
   color: #e2e8f0;
-  white-space: pre-wrap;
   max-height: 58vh;
   overflow-y: auto;
+}
+
+.playbook-md h1,
+.playbook-md h2,
+.playbook-md h3,
+.playbook-md h4 {
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 10px 0 6px;
+}
+
+.playbook-md h1:first-child,
+.playbook-md h2:first-child,
+.playbook-md h3:first-child,
+.playbook-md h4:first-child {
+  margin-top: 0;
+}
+
+.playbook-md p {
+  margin-bottom: 6px;
+}
+
+.playbook-md ul,
+.playbook-md ol {
+  padding-left: 18px;
+  margin-bottom: 8px;
+}
+
+.playbook-md li {
+  margin-bottom: 4px;
+}
+
+.playbook-md code {
+  background: rgba(99, 102, 241, 0.18);
+  color: #c7d2fe;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.replay-banner {
+  background: var(--amber-bg);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.45;
 }
 
 .op-badge.REFLECT {

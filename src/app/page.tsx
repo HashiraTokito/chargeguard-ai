@@ -16,13 +16,25 @@ import {
   Columns2,
   BookOpen,
   Send,
+  History,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { DEMO_DISPUTES, DisputeCase, EVIDENCE_COSTS } from "@/data/disputes";
 import type { AgentRunResult, MemoryTraceEvent } from "@/lib/agent";
+
+const STORAGE_KEY = "chargeguard_demo_state_v1";
+
+interface PersistedState {
+  bankId: string;
+  resultsByDispute: Record<string, AgentRunResult>;
+  traces: MemoryTraceEvent[];
+  playbookText: string;
+}
 
 export default function DisputeWarRoom() {
   const [bankId, setBankId] = useState<string>("");
   const [seeding, setSeeding] = useState<boolean>(true);
+  const [isReplayMode, setIsReplayMode] = useState<boolean>(false);
   const didInitRef = useRef<boolean>(false);
   const [selectedDisputeId, setSelectedDisputeId] = useState<string>(
     DEMO_DISPUTES[0].id
@@ -105,6 +117,7 @@ export default function DisputeWarRoom() {
 
   const initDemoBank = useCallback(async () => {
     setSeeding(true);
+    setIsReplayMode(false);
     setError(null);
     setResultsByDispute({});
     setCompareBaseline(null);
@@ -113,14 +126,85 @@ export default function DisputeWarRoom() {
     setSelectedDisputeId(DEMO_DISPUTES[0].id);
     setMemoryEnabled(DEMO_DISPUTES[0].recommendedMemory);
     setChaseQ4PolicyShift(DEMO_DISPUTES[0].recommendedPolicyShift);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors in private browsing
+    }
     await seedNewBank();
   }, [seedNewBank]);
 
   useEffect(() => {
     if (didInitRef.current) return;
     didInitRef.current = true;
-    void seedNewBank();
+
+    const hydrateOrSeed = async () => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<PersistedState>;
+          if (parsed && typeof parsed.bankId === "string" && parsed.bankId.trim()) {
+            setBankId(parsed.bankId);
+            if (parsed.resultsByDispute && typeof parsed.resultsByDispute === "object") {
+              setResultsByDispute(parsed.resultsByDispute);
+            }
+            if (Array.isArray(parsed.traces)) {
+              setTraces(parsed.traces);
+            }
+            if (typeof parsed.playbookText === "string") {
+              setPlaybookText(parsed.playbookText);
+            }
+            setSeeding(false);
+            return;
+          }
+        }
+      } catch {
+        // Corrupted localStorage: fall back to fresh seed
+      }
+      await seedNewBank();
+    };
+
+    void hydrateOrSeed();
   }, [seedNewBank]);
+
+  useEffect(() => {
+    if (!bankId || isReplayMode) return;
+    try {
+      const payload: PersistedState = {
+        bankId,
+        resultsByDispute,
+        traces,
+        playbookText,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota/storage errors
+    }
+  }, [bankId, resultsByDispute, traces, playbookText, isReplayMode]);
+
+  async function handleReplayRecordedRun() {
+    setError(null);
+    setCompareBaseline(null);
+    try {
+      const res = await fetch("/replay.json");
+      if (!res.ok) {
+        throw new Error("Could not load /replay.json");
+      }
+      const data = await res.json();
+      setIsReplayMode(true);
+      setSeeding(false);
+      setResultsByDispute(data.resultsByDispute || {});
+      setTraces(Array.isArray(data.traces) ? data.traces : []);
+      setPlaybookText(typeof data.playbookText === "string" ? data.playbookText : "");
+      setSelectedDisputeId(DEMO_DISPUTES[0].id);
+      setMemoryEnabled(DEMO_DISPUTES[0].recommendedMemory);
+      setChaseQ4PolicyShift(DEMO_DISPUTES[0].recommendedPolicyShift);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load recorded replay"
+      );
+    }
+  }
 
   function handleSelectDispute(dispute: DisputeCase) {
     setSelectedDisputeId(dispute.id);
@@ -137,6 +221,7 @@ export default function DisputeWarRoom() {
     }
 
     setRunning(true);
+    setIsReplayMode(false);
     setError(null);
     if (!compareMode) setCompareBaseline(null);
 
@@ -233,7 +318,7 @@ export default function DisputeWarRoom() {
             <Shield size={20} />
           </div>
           <div>
-            <div className="brand-title">ChargeGuard AI</div>
+            <h1 className="brand-title">ChargeGuard AI</h1>
             <div className="brand-sub">
               Every lost dispute makes the next one winnable • Hindsight Memory
             </div>
@@ -266,6 +351,7 @@ export default function DisputeWarRoom() {
         <div className="controls-row">
           <button
             type="button"
+            aria-pressed={memoryEnabled}
             onClick={() => setMemoryEnabled((v) => !v)}
             className={`toggle-btn ${memoryEnabled ? "active-indigo" : ""}`}
           >
@@ -275,11 +361,23 @@ export default function DisputeWarRoom() {
 
           <button
             type="button"
+            aria-pressed={chaseQ4PolicyShift}
             onClick={() => setChaseQ4PolicyShift((v) => !v)}
             className={`toggle-btn ${chaseQ4PolicyShift ? "active-amber" : ""}`}
           >
             <AlertTriangle size={15} />
             Chase Q4 Policy Shift: {chaseQ4PolicyShift ? "ACTIVE" : "OFF"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReplayRecordedRun}
+            disabled={running}
+            className="reset-btn"
+            title="Load a recorded 5-dispute run (offline fallback, not live)"
+          >
+            <History size={14} />
+            Replay recorded run
           </button>
 
           <button
@@ -356,6 +454,17 @@ export default function DisputeWarRoom() {
               Packet Cap: 4 artifacts • Bank: {bankId || "seeding..."}
             </span>
           </div>
+
+          {isReplayMode && (
+            <div className="replay-banner">
+              <History size={15} style={{ flexShrink: 0 }} />
+              <span>
+                <strong>RECORDED REPLAY (Not Live):</strong> Viewing a recorded
+                5-dispute run from <code>/replay.json</code>. Click{" "}
+                <strong>Reset Demo</strong> to run live against Hindsight + Groq.
+              </span>
+            </div>
+          )}
 
           {error && <div className="error-box">{error}</div>}
 
@@ -750,9 +859,12 @@ export default function DisputeWarRoom() {
                   </>
                 )}
               </button>
-              <div className="playbook-box">
-                {playbookText ||
-                  "Click 'Refresh Issuer Playbook' after running disputes to synthesize live issuer rules via hindsight.reflect()."}
+              <div className="playbook-box playbook-md">
+                {playbookText ? (
+                  <ReactMarkdown>{playbookText}</ReactMarkdown>
+                ) : (
+                  "Click 'Refresh Issuer Playbook' after running disputes to synthesize live issuer rules via hindsight.reflect()."
+                )}
               </div>
             </div>
           )}
@@ -764,6 +876,8 @@ export default function DisputeWarRoom() {
                 live—then re-run any dispute to see the agent adapt immediately.
               </div>
               <textarea
+                aria-label="Raw bank rejection letter"
+                maxLength={2000}
                 className="teach-textarea mono"
                 value={customLetter}
                 onChange={(e) => setCustomLetter(e.target.value)}
