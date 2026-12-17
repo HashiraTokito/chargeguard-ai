@@ -1,7 +1,7 @@
 # ChargeGuard AI
 
 **Every lost dispute makes your next one winnable.**  
-An issuer-adaptive chargeback & friendly-fraud defense agent powered by [Hindsight](https://github.com/vectorize-io/hindsight) (`createBank` with domain mission, tag-scoped `recall`, `retain`, and `reflect`).
+An issuer-adaptive chargeback & friendly-fraud defense agent powered by [Hindsight](https://github.com/vectorize-io/hindsight) (two-bank isolation, `createBank` domain missions, tag-scoped `recall`, `retain`, persistent **Mental Models**, and `reflect`).
 
 > **Live Demo:** Deploy to Vercel (see [Deploy to Vercel](#deploy-to-vercel) below) and paste your `https://<your-app>.vercel.app` URL here. Includes an offline **Replay recorded run** fallback (`/replay.json`).
 
@@ -36,7 +36,8 @@ Deterministic Issuer Adjudicator (Transparent Rule Checklist + Live Q4 Policy Sh
 Hindsight Retain (Raw Issuer Verdict Notice) ──▶ Hindsight Reflect (Live Issuer Playbook)
 ```
 
-- **Next Phase — Two-Scope Production Roadmap:** In the current demo, a single Hindsight bank isolates each session using tag-scoped recall (`bank` + `reasonCode` vs. `friendly-fraud`). The next production phase splits memory into two banks: a **private merchant bank** (customer emails, addresses, device fingerprints) and a **shared anonymized issuer playbook bank** (card-issuer denial rules) so one merchant's lost dispute teaches the network without leaking PII.
+- **Two-Bank Isolation (Shipped):** Every session provisions two isolated Hindsight banks with separate domain missions: a **private merchant bank** (`<session>-merchant`, holding customer emails, addresses, device fingerprints, and friendly-fraud links) and a **shared anonymized issuer playbook bank** (`<session>-issuer`, holding zero-PII card-issuer denial rules and a persistent `issuer-playbook` **Mental Model** with `refreshAfterConsolidation: true`).
+- **Custom Dispute Testing:** Use the **+ Custom** button in the Dispute Queue to test any bank, reason code, amount, shipping address, or device fingerprint live against Hindsight memory.
 - **Development Workflow:** Built and coordinated using **Band AI desktop** alongside Groq (`openai/gpt-oss-120b` / `openai/gpt-oss-20b` / `qwen/qwen3.8-27b`) and Vectorize Hindsight Cloud.
 
 ---

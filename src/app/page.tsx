@@ -17,9 +17,15 @@ import {
   BookOpen,
   Send,
   History,
+  Plus,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { DEMO_DISPUTES, DisputeCase, EVIDENCE_COSTS } from "@/data/disputes";
+import {
+  buildCustomDispute,
+  DEMO_DISPUTES,
+  DisputeCase,
+  EVIDENCE_COSTS,
+} from "@/data/disputes";
 import type { AgentRunResult, MemoryTraceEvent } from "@/lib/agent";
 
 const STORAGE_KEY = "chargeguard_demo_state_v1";
@@ -29,6 +35,7 @@ interface PersistedState {
   resultsByDispute: Record<string, AgentRunResult>;
   traces: MemoryTraceEvent[];
   playbookText: string;
+  customDisputes?: DisputeCase[];
 }
 
 export default function DisputeWarRoom() {
@@ -47,6 +54,16 @@ export default function DisputeWarRoom() {
   const [resultsByDispute, setResultsByDispute] = useState<
     Record<string, AgentRunResult>
   >({});
+  const [customDisputes, setCustomDisputes] = useState<DisputeCase[]>([]);
+  const [showCustomForm, setShowCustomForm] = useState<boolean>(false);
+  const [customBank, setCustomBank] = useState<"Chase" | "Amex" | "Citi">("Amex");
+  const [customReason, setCustomReason] = useState<"10.4" | "C08">("C08");
+  const [customAmount, setCustomAmount] = useState<string>("950");
+  const [customName, setCustomName] = useState<string>("Rohan V. (Alias)");
+  const [customEmail, setCustomEmail] = useState<string>("r.verma.burner@gmail.com");
+  const [customAddress, setCustomAddress] = useState<string>("Apt 4B, 812 Pine St, Austin, TX 78701");
+  const [customDevice, setCustomDevice] = useState<string>("dev_991a_ios");
+  const [customClaim, setCustomClaim] = useState<string>("Customer claims $950 audio interface never arrived.");
   const [compareBaseline, setCompareBaseline] =
     useState<AgentRunResult | null>(null);
   const [traces, setTraces] = useState<MemoryTraceEvent[]>([]);
@@ -62,8 +79,9 @@ export default function DisputeWarRoom() {
   );
   const [teaching, setTeaching] = useState<boolean>(false);
 
+  const allDisputes: DisputeCase[] = [...DEMO_DISPUTES, ...customDisputes];
   const selectedDispute: DisputeCase =
-    DEMO_DISPUTES.find((d) => d.id === selectedDisputeId) || DEMO_DISPUTES[0];
+    allDisputes.find((d) => d.id === selectedDisputeId) || DEMO_DISPUTES[0];
   const activeResult = resultsByDispute[selectedDispute.id];
 
   // Aggregate financial KPIs across all executed disputes
@@ -120,6 +138,8 @@ export default function DisputeWarRoom() {
     setIsReplayMode(false);
     setError(null);
     setResultsByDispute({});
+    setCustomDisputes([]);
+    setShowCustomForm(false);
     setCompareBaseline(null);
     setPlaybookText("");
     setTraces([]);
@@ -154,6 +174,9 @@ export default function DisputeWarRoom() {
             if (typeof parsed.playbookText === "string") {
               setPlaybookText(parsed.playbookText);
             }
+            if (Array.isArray(parsed.customDisputes)) {
+              setCustomDisputes(parsed.customDisputes);
+            }
             setSeeding(false);
             return;
           }
@@ -175,12 +198,34 @@ export default function DisputeWarRoom() {
         resultsByDispute,
         traces,
         playbookText,
+        customDisputes,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore quota/storage errors
     }
-  }, [bankId, resultsByDispute, traces, playbookText, isReplayMode]);
+  }, [bankId, resultsByDispute, traces, playbookText, customDisputes, isReplayMode]);
+
+  function handleAddCustomDispute(e: React.FormEvent) {
+    e.preventDefault();
+    const next = buildCustomDispute({
+      stepNumber: allDisputes.length + 1,
+      bank: customBank,
+      reasonCode: customReason,
+      amount: Number(customAmount) || 500,
+      customerName: customName,
+      customerEmail: customEmail,
+      shippingAddress: customAddress,
+      deviceId: customDevice,
+      claimStatement: customClaim,
+    });
+    setCustomDisputes((prev) => [...prev, next]);
+    setSelectedDisputeId(next.id);
+    setMemoryEnabled(true);
+    setShowCustomForm(false);
+    setCompareBaseline(null);
+    setError(null);
+  }
 
   async function handleReplayRecordedRun() {
     setError(null);
@@ -225,12 +270,14 @@ export default function DisputeWarRoom() {
     setError(null);
     if (!compareMode) setCompareBaseline(null);
 
+    const isPreset = DEMO_DISPUTES.some((d) => d.id === selectedDispute.id);
     try {
       const res = await fetch("/api/dispute/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           disputeId: selectedDispute.id,
+          customDispute: isPreset ? undefined : selectedDispute,
           bankId,
           memoryEnabled,
           chaseQ4PolicyShift,
@@ -398,12 +445,90 @@ export default function DisputeWarRoom() {
         <section className="panel">
           <div className="panel-header">
             <div className="panel-title">
-              <FileCheck2 size={15} /> Dispute Queue (5-Step Arc)
+              <FileCheck2 size={15} /> Dispute Queue ({allDisputes.length})
             </div>
+            <button
+              type="button"
+              onClick={() => setShowCustomForm((v) => !v)}
+              className="mini-btn"
+              title="Add your own live dispute case"
+            >
+              <Plus size={13} /> {showCustomForm ? "Close" : "Custom"}
+            </button>
           </div>
 
+          {showCustomForm && (
+            <form onSubmit={handleAddCustomDispute} className="custom-form">
+              <div className="custom-form-row">
+                <select
+                  aria-label="Issuing bank"
+                  value={customBank}
+                  onChange={(e) =>
+                    setCustomBank(e.target.value as "Chase" | "Amex" | "Citi")
+                  }
+                >
+                  <option value="Chase">Chase</option>
+                  <option value="Amex">Amex</option>
+                  <option value="Citi">Citi</option>
+                </select>
+                <select
+                  aria-label="Reason code"
+                  value={customReason}
+                  onChange={(e) =>
+                    setCustomReason(e.target.value as "10.4" | "C08")
+                  }
+                >
+                  <option value="10.4">10.4 (Fraud)</option>
+                  <option value="C08">C08 (Not Received)</option>
+                </select>
+                <input
+                  aria-label="Dispute amount USD"
+                  type="number"
+                  min={1}
+                  max={100000}
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  placeholder="Amount $"
+                />
+              </div>
+              <input
+                aria-label="Customer name"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Customer Name"
+              />
+              <input
+                aria-label="Customer email"
+                value={customEmail}
+                onChange={(e) => setCustomEmail(e.target.value)}
+                placeholder="Customer Email"
+              />
+              <input
+                aria-label="Shipping address"
+                value={customAddress}
+                onChange={(e) => setCustomAddress(e.target.value)}
+                placeholder="Shipping Address"
+              />
+              <input
+                aria-label="Device fingerprint"
+                value={customDevice}
+                onChange={(e) => setCustomDevice(e.target.value)}
+                placeholder="Device ID (e.g. dev_991a_ios)"
+              />
+              <input
+                aria-label="Cardholder claim"
+                value={customClaim}
+                onChange={(e) => setCustomClaim(e.target.value)}
+                placeholder="Cardholder claim..."
+              />
+              <button type="submit" className="primary-btn" style={{ justifyContent: "center", padding: "8px 12px", fontSize: 12 }}>
+                Add &amp; Select Custom Dispute
+              </button>
+            </form>
+          )}
+
           <div className="queue-list">
-            {DEMO_DISPUTES.map((dispute) => {
+            {allDisputes.map((dispute) => {
               const res = resultsByDispute[dispute.id];
               const isSelected = dispute.id === selectedDispute.id;
               return (
@@ -800,7 +925,7 @@ export default function DisputeWarRoom() {
               onClick={handleReflectPlaybook}
               className={`tab-btn ${rightTab === "playbook" ? "active" : ""}`}
             >
-              Playbook (reflect)
+              Playbook (Model)
             </button>
             <button
               type="button"

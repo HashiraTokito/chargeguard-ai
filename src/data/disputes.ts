@@ -381,3 +381,110 @@ export const DEMO_DISPUTES: DisputeCase[] = [
     ],
   },
 ];
+
+export interface CustomDisputeInput {
+  id?: string;
+  stepNumber?: number;
+  bank: "Chase" | "Amex" | "Citi";
+  reasonCode: "10.4" | "C08";
+  amount: number;
+  customerName: string;
+  customerEmail: string;
+  shippingAddress: string;
+  deviceId: string;
+  claimStatement: string;
+}
+
+export function buildCustomDispute(input: CustomDisputeInput): DisputeCase {
+  const id = input.id?.trim() || `dp_custom_${Date.now().toString().slice(-4)}`;
+  const stepNumber = input.stepNumber ?? 6;
+  const amount = Math.max(1, Math.min(100000, Math.round(Number(input.amount) || 500)));
+  const reasonLabel =
+    input.reasonCode === "10.4"
+      ? "Visa 10.4 — Other Fraud (Card-Absent)"
+      : "Amex C08 — Goods / Services Not Received";
+  const today = new Date().toISOString().slice(0, 10);
+
+  return {
+    id,
+    stepNumber,
+    title: `Custom: ${input.bank} ${input.reasonCode}`,
+    subtitle: `${input.customerName} • $${amount.toLocaleString()} live test case`,
+    recommendedMemory: true,
+    recommendedPolicyShift: false,
+    amount,
+    bank: input.bank,
+    reasonCode: input.reasonCode,
+    reasonLabel,
+    orderId: `ORD-C${Date.now().toString().slice(-4)}`,
+    orderDate: today,
+    customerName: input.customerName.trim() || "Custom Customer",
+    customerEmail: input.customerEmail.trim() || "customer@example.com",
+    shippingAddress: input.shippingAddress.trim() || "100 Main St, Austin, TX 78701",
+    deviceId: input.deviceId.trim() || "dev_custom_01",
+    ipAddress: "198.51.100.42",
+    claimStatement:
+      input.claimStatement.trim() ||
+      `Cardholder disputes $${amount.toLocaleString()} order under ${reasonLabel}.`,
+    availableEvidence: [
+      {
+        key: "order_invoice",
+        label: "Order Invoice",
+        costUsd: 0,
+        turnaround: "Instant",
+        summary: `Itemized invoice for $${amount.toLocaleString()} custom order`,
+      },
+      {
+        key: "delivery_receipt",
+        label: "Delivery Receipt",
+        costUsd: 0,
+        turnaround: "Instant",
+        summary: `Carrier tracking marked Delivered to ${input.shippingAddress.trim()}`,
+      },
+      {
+        key: "avs_match",
+        label: "AVS Billing Match",
+        costUsd: 15,
+        turnaround: "Gateway API ($15)",
+        summary: `AVS Code Y — Billing street & ZIP verified (${input.bank})`,
+      },
+      {
+        key: "ip_login_log",
+        label: "IP & Session Log",
+        costUsd: 20,
+        turnaround: "SIEM Audit ($20)",
+        summary: `Authenticated session from device ${input.deviceId.trim()}`,
+      },
+      {
+        key: "prior_undisputed_order",
+        label: "Prior Undisputed Order",
+        costUsd: 10,
+        turnaround: "ERP Export ($10)",
+        summary: "Prior paid & undisputed order on file for this customer account",
+      },
+      {
+        key: "three_ds_token",
+        label: "3DS Auth Token",
+        costUsd: 45,
+        turnaround: "ACS Pull ($45)",
+        summary: "3DSv2 CAVV authentication cryptogram verified by issuer ACS",
+      },
+      {
+        key: "signed_carrier_pod",
+        label: "Signed Carrier POD",
+        costUsd: 35,
+        turnaround: "Carrier Fee ($35 / 2d)",
+        summary: `Carrier direct-signature Proof of Delivery signed by ${input.customerName.trim()}`,
+      },
+      {
+        key: "prior_fraud_link",
+        label: "Cross-Dispute Fraud Link",
+        costUsd: 0,
+        turnaround: "Hindsight Recall ($0)",
+        summary:
+          "Dynamic cross-dispute link populated from recalled historical friendly-fraud records.",
+        requiresMemoryDiscovery: true,
+      },
+    ],
+  };
+}

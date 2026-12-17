@@ -30,12 +30,27 @@ export interface MemoryTraceEvent {
     | "RECALL_SKIPPED"
     | "RETAIN"
     | "REFLECT"
+    | "MENTAL_MODEL"
     | "TEACH_LIVE"
     | "ERROR";
   queryOrSummary: string;
   hitCount?: number;
   latencyMs?: number;
   details?: string;
+}
+
+const ISSUER_PLAYBOOK_MODEL_ID = "issuer-playbook";
+const ISSUER_PLAYBOOK_QUERY =
+  "Synthesize a concise, bulleted Issuer Evidence Playbook from all stored anonymized dispute outcomes. Group by card issuer and reason code, note exact required artifact sets and order-value thresholds, and explicitly flag older rules superseded by newer policy updates.";
+
+export function getScopedBankIds(sessionBankId: string): {
+  issuerBankId: string;
+  merchantBankId: string;
+} {
+  return {
+    issuerBankId: `${sessionBankId}-issuer`,
+    merchantBankId: `${sessionBankId}-merchant`,
+  };
 }
 
 export interface AgentRunResult {
@@ -75,42 +90,68 @@ function getGroqClient(): Groq {
 }
 
 /**
- * Seeds the 3-week-old confirmed friendly-fraud record into a fresh Hindsight bank
- * so Dispute 3 can demonstrate cross-dispute entity memory.
+ * Initializes two isolated Hindsight banks (shared anonymized issuer playbook bank
+ * + private merchant PII/fraud bank), creates the persistent Issuer Playbook Mental Model,
+ * and seeds the 3-week-old confirmed friendly-fraud record into the private merchant bank.
  */
 export async function seedHistoricalFraudMemory(
   bankId: string
 ): Promise<MemoryTraceEvent> {
   const client = getHindsightClient();
   const start = Date.now();
+  const { issuerBankId, merchantBankId } = getScopedBankIds(bankId);
 
-  await client.createBank(bankId, {
-    retainMission:
-      "Extract exact card-issuer representment evidence requirements by bank, reason code, order amount threshold, and effective date, plus customer shipping addresses, device fingerprints, and confirmed friendly-fraud outcomes.",
-    reflectMission:
-      "Maintain an accurate Issuer Evidence Playbook grouped by card issuer and reason code. Flag older rules superseded by newer policy updates and highlight repeat friendly-fraud addresses or device fingerprints.",
-  });
+  await Promise.all([
+    client.createBank(issuerBankId, {
+      retainMission:
+        "Extract anonymized card-issuer representment evidence requirements by bank, reason code, order amount threshold, and effective date. Never store customer PII.",
+      reflectMission:
+        "Maintain an accurate Issuer Evidence Playbook grouped by card issuer and reason code, flagging older rules superseded by newer policy updates.",
+    }),
+    client.createBank(merchantBankId, {
+      retainExtractionMode: "verbatim",
+      retainMission:
+        "Preserve exact merchant-private forensic identifiers verbatim: shipping addresses, apartment units, device fingerprints, IP addresses, emails, and confirmed friendly-fraud dispute outcomes.",
+      reflectMission:
+        "Identify repeat friendly-fraudsters who rotate emails while reusing shipping addresses or device fingerprints.",
+    }),
+  ]);
 
-  await client.retain(bankId, SEED_HISTORICAL_MEMORY.content, {
-    timestamp: SEED_HISTORICAL_MEMORY.timestamp,
-    context: "Historical closed dispute record",
-    tags: ["amex", "reason-c08", "friendly-fraud"],
-    async: false,
-  });
+  await Promise.all([
+    client.retain(merchantBankId, SEED_HISTORICAL_MEMORY.content, {
+      timestamp: SEED_HISTORICAL_MEMORY.timestamp,
+      context: "Merchant-private historical closed friendly-fraud record",
+      tags: ["amex", "reason-c08", "friendly-fraud"],
+      async: false,
+    }),
+    client
+      .createMentalModel(
+        issuerBankId,
+        "Issuer Evidence Playbook",
+        ISSUER_PLAYBOOK_QUERY,
+        {
+          id: ISSUER_PLAYBOOK_MODEL_ID,
+          trigger: { refreshAfterConsolidation: true },
+        }
+      )
+      .catch(() => {
+        // Ignore if mental model already exists on this bank
+      }),
+  ]);
 
   return {
     id: `trace_seed_${Date.now()}`,
     timestamp: new Date().toISOString(),
     operation: "SEED",
-    queryOrSummary:
-      "Created bank with domain mission + seeded 3-week-old closed dispute (dp_hist_091 — Amex C08, Apt 4B / dev_991a_ios)",
+    queryOrSummary: `Initialized 2 isolated banks (${issuerBankId} + ${merchantBankId}), Mental Model (${ISSUER_PLAYBOOK_MODEL_ID}), & seeded dp_hist_091`,
     latencyMs: Date.now() - start,
-    details: SEED_HISTORICAL_MEMORY.content,
+    details: `Private Merchant Bank (${merchantBankId}): ${SEED_HISTORICAL_MEMORY.content}\nShared Issuer Bank (${issuerBankId}): Persistent Mental Model "${ISSUER_PLAYBOOK_MODEL_ID}" armed with refreshAfterConsolidation.`,
   };
 }
 
 /**
- * Allows a user or judge to paste ANY raw bank rejection letter live into Hindsight.
+ * Allows a user or judge to paste ANY raw bank rejection letter live into the shared issuer bank
+ * and triggers a background refresh of the persistent Issuer Playbook Mental Model.
  */
 export async function teachCustomRejection(
   bankId: string,
@@ -119,6 +160,7 @@ export async function teachCustomRejection(
   const client = getHindsightClient();
   const start = Date.now();
   const nowIso = new Date().toISOString();
+  const { issuerBankId } = getScopedBankIds(bankId);
 
   const lowerLetter = rawBankLetter.toLowerCase();
   const detectedTags = ["live-rejection", "issuer-rule"];
@@ -130,50 +172,112 @@ export async function teachCustomRejection(
   if (lowerLetter.includes("10.4")) detectedTags.push("reason-10.4");
   if (lowerLetter.includes("c08")) detectedTags.push("reason-c08");
 
-  await client.retain(bankId, rawBankLetter.trim(), {
+  await client.retain(issuerBankId, rawBankLetter.trim(), {
     timestamp: nowIso,
     context: "Live operator-submitted bank rejection letter",
     tags: detectedTags,
     async: false,
   });
 
+  void client
+    .refreshMentalModel(issuerBankId, ISSUER_PLAYBOOK_MODEL_ID, { mode: "full" })
+    .catch(() => {});
+
   return {
     id: `trace_teach_${Date.now()}`,
     timestamp: nowIso,
     operation: "TEACH_LIVE",
-    queryOrSummary: "Retained live raw bank rejection letter into Hindsight",
+    queryOrSummary: `Retained live bank rejection into ${issuerBankId} & queued Mental Model refresh`,
     latencyMs: Date.now() - start,
     details: rawBankLetter.trim(),
   };
 }
 
 /**
- * Uses Hindsight's `reflect()` primitive to synthesize an evolving Issuer Playbook
- * across all retained rejections, wins, and fraud entities.
+ * Reads and refreshes the persistent Hindsight Mental Model ("issuer-playbook") on the
+ * anonymized issuer bank (falling back to reflect() if the async refresh is still running),
+ * and appends private merchant fraud-entity intelligence from merchantBankId.
  */
 export async function reflectIssuerPlaybook(
   bankId: string
 ): Promise<{ playbook: string; trace: MemoryTraceEvent }> {
   const client = getHindsightClient();
   const start = Date.now();
+  const { issuerBankId, merchantBankId } = getScopedBankIds(bankId);
 
-  const res = await client.reflect(
-    bankId,
-    "Synthesize a concise, bulleted Issuer Evidence Playbook from all stored dispute outcomes. Group by card issuer and reason code, note which older rules have been superseded by newer rejections, and list any repeat friendly-fraud addresses or device fingerprints.",
-    { budget: "low" }
-  );
+  let issuerSection = "";
+  let usedMentalModel = false;
 
-  const playbook =
-    res.text?.trim() ||
-    "No issuer rules synthesized yet. Run disputes to build the playbook.";
+  try {
+    const beforeModel = await client
+      .getMentalModel(issuerBankId, ISSUER_PLAYBOOK_MODEL_ID, {
+        detail: "content",
+      })
+      .catch(() => null);
+    const prevRefreshedAt = beforeModel?.last_refreshed_at || "";
+
+    await client
+      .refreshMentalModel(issuerBankId, ISSUER_PLAYBOOK_MODEL_ID, {
+        mode: "full",
+      })
+      .catch(() => null);
+
+    // Poll briefly (up to 8s) for the async Mental Model refresh to complete
+    for (let i = 0; i < 8; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const updated = await client
+        .getMentalModel(issuerBankId, ISSUER_PLAYBOOK_MODEL_ID, {
+          detail: "content",
+        })
+        .catch(() => null);
+      if (
+        updated?.content &&
+        updated.content.trim().length > 20 &&
+        (updated.last_refreshed_at !== prevRefreshedAt || i === 7)
+      ) {
+        issuerSection = updated.content.trim();
+        usedMentalModel = true;
+        break;
+      }
+    }
+  } catch {
+    // Fall through to reflect()
+  }
+
+  if (!issuerSection) {
+    const reflectRes = await client.reflect(
+      issuerBankId,
+      ISSUER_PLAYBOOK_QUERY,
+      { budget: "low" }
+    );
+    issuerSection =
+      reflectRes.text?.trim() ||
+      "No issuer rules synthesized yet. Run disputes to build the playbook.";
+  }
+
+  const fraudReflect = await client
+    .reflect(
+      merchantBankId,
+      "List any repeat friendly-fraud shipping addresses, device fingerprints, and prior disputed emails stored in this merchant-private bank in 2-4 concise bullets.",
+      { budget: "low" }
+    )
+    .catch(() => null);
+
+  const fraudSection = fraudReflect?.text?.trim()
+    ? `\n\n### Private Merchant Fraud Entities (${merchantBankId})\n${fraudReflect.text.trim()}`
+    : "";
+
+  const playbook = `### Shared Anonymized Issuer Playbook (${usedMentalModel ? `Mental Model: ${ISSUER_PLAYBOOK_MODEL_ID}` : "reflect()"} — ${issuerBankId})\n${issuerSection}${fraudSection}`;
 
   return {
     playbook,
     trace: {
-      id: `trace_reflect_${Date.now()}`,
+      id: `trace_playbook_${Date.now()}`,
       timestamp: new Date().toISOString(),
-      operation: "REFLECT",
-      queryOrSummary: "Synthesized evolving Issuer Playbook via hindsight.reflect()",
+      operation: usedMentalModel ? "MENTAL_MODEL" : "REFLECT",
+      queryOrSummary: usedMentalModel
+        ? `Refreshed persistent Hindsight Mental Model (${ISSUER_PLAYBOOK_MODEL_ID}) on ${issuerBankId}`
+        : `Synthesized Issuer Playbook via reflect() across ${issuerBankId} + ${merchantBankId}`,
       latencyMs: Date.now() - start,
       details: playbook,
     },
@@ -208,21 +312,22 @@ async function callGroqWithFallback(
   const models: Array<{
     id: string;
     reasoning_effort: "low" | "none";
+    max_completion_tokens: number;
   }> = [
-    { id: "openai/gpt-oss-120b", reasoning_effort: "low" },
-    { id: "openai/gpt-oss-20b", reasoning_effort: "low" },
-    { id: "qwen/qwen3.8-27b", reasoning_effort: "low" },
+    { id: "openai/gpt-oss-120b", reasoning_effort: "low", max_completion_tokens: 3000 },
+    { id: "openai/gpt-oss-20b", reasoning_effort: "low", max_completion_tokens: 3000 },
+    { id: "qwen/qwen3.8-27b", reasoning_effort: "none", max_completion_tokens: 900 },
   ];
 
   const attemptErrors: string[] = [];
 
-  for (const { id: model, reasoning_effort } of models) {
+  for (const { id: model, reasoning_effort, max_completion_tokens } of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const completion = await groq.chat.completions.create({
           model,
           temperature: 0.1,
-          max_completion_tokens: 3000,
+          max_completion_tokens,
           reasoning_effort,
           response_format: { type: "json_object" },
           messages: [
@@ -311,10 +416,39 @@ export async function runDisputeAgent(params: {
     skipRetain = false,
   } = params;
   const hindsight = getHindsightClient();
+  const { issuerBankId, merchantBankId } = getScopedBankIds(bankId);
   const traces: MemoryTraceEvent[] = [];
   const recalledMemories: RecalledMemoryItem[] = [];
 
-  // 1. RECALL FROM HINDSIGHT (only when Memory is ON)
+  const normalizeText = (s: string): string =>
+    s
+      .toLowerCase()
+      .replace(/\bapartment\b/g, "apt")
+      .replace(/\bstreet\b/g, "st")
+      .replace(/\bavenue\b/g, "ave")
+      .replace(/[^a-z0-9\s_]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const normalizedDevice = dispute.deviceId.toLowerCase().trim();
+  const normalizedAddress = normalizeText(dispute.shippingAddress);
+  const addressParts = dispute.shippingAddress
+    .split(",")
+    .map((p) => normalizeText(p))
+    .filter((p) => p.length >= 5)
+    .slice(0, 2);
+
+  const matchesEntity = (text: string): boolean => {
+    const rawLower = text.toLowerCase();
+    const norm = normalizeText(text);
+    return (
+      (normalizedDevice.length > 0 && rawLower.includes(normalizedDevice)) ||
+      (normalizedAddress.length > 0 && norm.includes(normalizedAddress)) ||
+      addressParts.some((part) => norm.includes(part))
+    );
+  };
+
+  // 1. TWO-BANK RECALL FROM HINDSIGHT (only when Memory is ON)
   if (memoryEnabled) {
     const bankQuery = `${dispute.bank} reason code ${dispute.reasonCode} chargeback denial rejection required evidence policy update`;
     const entityQuery = `friendly fraud dispute history shipping address "${dispute.shippingAddress}" device "${dispute.deviceId}"`;
@@ -325,23 +459,30 @@ export async function runDisputeAgent(params: {
     const recallStart = Date.now();
     try {
       const [bankRes, entityRes] = await Promise.all([
-        hindsight.recall(bankId, bankQuery, {
+        hindsight.recall(issuerBankId, bankQuery, {
           budget: "mid",
           maxTokens: 900,
           tags: [bankTag, reasonTag],
           tagsMatch: "all_strict",
         }),
-        hindsight.recall(bankId, entityQuery, {
+        hindsight.recall(merchantBankId, entityQuery, {
           budget: "mid",
-          maxTokens: 500,
-          tags: ["friendly-fraud"],
-          tagsMatch: "any_strict",
+          maxTokens: 700,
         }),
       ]);
 
+      // Only attach merchant-bank entity memories when at least one recalled fact
+      // matches this dispute's device or shipping address; when matched, keep the full
+      // recalled fraud cluster (including the linked "confirmed friendly fraud" verdict fact).
+      const entityItems = entityRes.results || [];
+      const hasEntityHit = entityItems.some(
+        (item) => item.text && matchesEntity(item.text)
+      );
+      const matchedEntityResults = hasEntityHit ? entityItems : [];
+
       const combined = [
         ...(bankRes.results || []),
-        ...(entityRes.results || []),
+        ...matchedEntityResults,
       ];
 
       const seen = new Set<string>();
@@ -362,7 +503,7 @@ export async function runDisputeAgent(params: {
         id: `trace_recall_${Date.now()}`,
         timestamp: new Date().toISOString(),
         operation: "RECALL",
-        queryOrSummary: `Recalled ${recalledMemories.length} memories for ${dispute.bank} ${dispute.reasonCode} + entity fingerprint`,
+        queryOrSummary: `Recalled ${recalledMemories.length} memories (${(bankRes.results || []).length} from ${issuerBankId} [${bankTag}+${reasonTag}], ${matchedEntityResults.length} entity matches from ${merchantBankId})`,
         hitCount: recalledMemories.length,
         latencyMs: Date.now() - recallStart,
         details: recalledMemories.map((m) => `• ${m.text}`).join("\n"),
@@ -391,17 +532,9 @@ export async function runDisputeAgent(params: {
 
   // Cross-dispute fraud evidence is ONLY discoverable when Hindsight recall
   // actually returned a memory matching this dispute's device or shipping address.
-  const normalizedDevice = dispute.deviceId.toLowerCase();
-  const normalizedAddress = dispute.shippingAddress.toLowerCase();
-  const streetToken = normalizedAddress.split(",")[0]?.trim() || normalizedAddress;
-  const matchedFraudMemory = recalledMemories.find((m) => {
-    const lower = m.text.toLowerCase();
-    return (
-      (normalizedDevice.length > 0 && lower.includes(normalizedDevice)) ||
-      (normalizedAddress.length > 0 && lower.includes(normalizedAddress)) ||
-      (streetToken.length >= 6 && lower.includes(streetToken))
-    );
-  });
+  const matchedFraudMemory = recalledMemories.find((m) =>
+    matchesEntity(m.text)
+  );
 
   const visibleEvidence = dispute.availableEvidence
     .filter((e) => !e.requiresMemoryDiscovery || Boolean(matchedFraudMemory))
@@ -488,7 +621,8 @@ ${memoryBlock}`;
     chaseQ4PolicyShift
   );
 
-  // 4. RETAIN RAW BANK OUTCOME INTO HINDSIGHT (natural issuer prose, no snake_case keys)
+  // 4. RETAIN ANONYMIZED ISSUER OUTCOME INTO SHARED ISSUER BANK (zero PII)
+  //    and any confirmed repeat-fraud entity link into PRIVATE MERCHANT BANK
   if (!skipRetain) {
     const retainStart = Date.now();
     const nowIso = new Date().toISOString();
@@ -501,17 +635,40 @@ ${memoryBlock}`;
     const rawBankOutcome = `Issuer Verdict Notice (${dispute.orderDate}): Dispute ${dispute.id} ($${dispute.amount}) with ${dispute.bank} under Reason Code ${dispute.reasonCode}. Merchant submitted ${submittedLabels.join(", ")} (pull cost $${adjudication.evidenceCostUsd}). Verdict: ${adjudication.verdict}. Issuer response: "${adjudication.bankReason}"`;
 
     try {
-      await hindsight.retain(bankId, rawBankOutcome, {
-        timestamp: eventTimestamp,
-        context: `Raw issuer adjudication notice for ${dispute.bank} ${dispute.reasonCode}`,
-        tags: [
-          dispute.bank.toLowerCase(),
-          `reason-${dispute.reasonCode.toLowerCase()}`,
-          adjudication.verdict.toLowerCase(),
-          ...(adjudication.isPolicyShiftRejection ? ["policy-update"] : []),
-        ],
-        async: false,
-      });
+      const retainPromises: Promise<unknown>[] = [
+        hindsight.retain(issuerBankId, rawBankOutcome, {
+          timestamp: eventTimestamp,
+          context: `Anonymized issuer adjudication notice for ${dispute.bank} ${dispute.reasonCode}`,
+          tags: [
+            dispute.bank.toLowerCase(),
+            `reason-${dispute.reasonCode.toLowerCase()}`,
+            adjudication.verdict.toLowerCase(),
+            ...(adjudication.isPolicyShiftRejection ? ["policy-update"] : []),
+          ],
+          async: false,
+        }),
+      ];
+
+      if (
+        parsed.selectedEvidence.includes("prior_fraud_link") &&
+        Boolean(matchedFraudMemory)
+      ) {
+        const fraudRecord = `Confirmed repeat friendly-fraud dispute (${dispute.orderDate}): Dispute ${dispute.id} with ${dispute.bank} (${dispute.reasonCode}) for $${dispute.amount}. Customer email ${dispute.customerEmail}, shipping address ${dispute.shippingAddress}, device ${dispute.deviceId}. Verdict: ${adjudication.verdict}.`;
+        retainPromises.push(
+          hindsight.retain(merchantBankId, fraudRecord, {
+            timestamp: eventTimestamp,
+            context: "Merchant-private repeat friendly-fraud record",
+            tags: [
+              dispute.bank.toLowerCase(),
+              `reason-${dispute.reasonCode.toLowerCase()}`,
+              "friendly-fraud",
+            ],
+            async: false,
+          })
+        );
+      }
+
+      await Promise.all(retainPromises);
 
       traces.push({
         id: `trace_retain_${Date.now()}`,
@@ -519,8 +676,8 @@ ${memoryBlock}`;
         operation: "RETAIN",
         queryOrSummary:
           adjudication.verdict === "LOST"
-            ? `Retained raw ${dispute.bank} ${dispute.reasonCode} denial notice (${Date.now() - retainStart}ms)`
-            : `Retained ${dispute.bank} ${dispute.reasonCode} win notice (+$${dispute.amount})`,
+            ? `Retained anonymized ${dispute.bank} ${dispute.reasonCode} denial into ${issuerBankId} (${Date.now() - retainStart}ms)`
+            : `Retained ${dispute.bank} ${dispute.reasonCode} win into ${issuerBankId} (+$${dispute.amount})`,
         latencyMs: Date.now() - retainStart,
         details: rawBankOutcome,
       });
