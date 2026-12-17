@@ -13,8 +13,11 @@ import {
   Sparkles,
   FileCheck2,
   Loader2,
+  Columns2,
+  BookOpen,
+  Send,
 } from "lucide-react";
-import { DEMO_DISPUTES, DisputeCase } from "@/data/disputes";
+import { DEMO_DISPUTES, DisputeCase, EVIDENCE_COSTS } from "@/data/disputes";
 import type { AgentRunResult, MemoryTraceEvent } from "@/lib/agent";
 
 export default function DisputeWarRoom() {
@@ -26,13 +29,25 @@ export default function DisputeWarRoom() {
   const [memoryEnabled, setMemoryEnabled] = useState<boolean>(false);
   const [chaseQ4PolicyShift, setChaseQ4PolicyShift] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
-  const [indexingCooldown, setIndexingCooldown] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const [resultsByDispute, setResultsByDispute] = useState<
     Record<string, AgentRunResult>
   >({});
+  const [compareBaseline, setCompareBaseline] =
+    useState<AgentRunResult | null>(null);
   const [traces, setTraces] = useState<MemoryTraceEvent[]>([]);
+
+  // Right-column tabs: Live Trace | Hindsight Playbook (reflect) | Teach Live
+  const [rightTab, setRightTab] = useState<"trace" | "playbook" | "teach">(
+    "trace"
+  );
+  const [playbookText, setPlaybookText] = useState<string>("");
+  const [reflecting, setReflecting] = useState<boolean>(false);
+  const [customLetter, setCustomLetter] = useState<string>(
+    "Notice of Representment Denial (Chase Visa 10.4): Effective today, Chase requires prior_undisputed_order in addition to avs_match and ip_login_log for enterprise workstation disputes."
+  );
+  const [teaching, setTeaching] = useState<boolean>(false);
 
   const selectedDispute: DisputeCase =
     DEMO_DISPUTES.find((d) => d.id === selectedDisputeId) || DEMO_DISPUTES[0];
@@ -46,6 +61,10 @@ export default function DisputeWarRoom() {
   const totalLost = executedResults
     .filter((r) => r.adjudication.verdict === "LOST")
     .reduce((sum, r) => sum + Math.abs(r.adjudication.amountDelta), 0);
+  const totalPullCost = executedResults.reduce(
+    (sum, r) => sum + r.adjudication.evidenceCostUsd,
+    0
+  );
   const winRate =
     executedResults.length > 0
       ? Math.round(
@@ -60,6 +79,8 @@ export default function DisputeWarRoom() {
     setSeeding(true);
     setError(null);
     setResultsByDispute({});
+    setCompareBaseline(null);
+    setPlaybookText("");
     setTraces([]);
     setSelectedDisputeId(DEMO_DISPUTES[0].id);
     setMemoryEnabled(DEMO_DISPUTES[0].recommendedMemory);
@@ -99,10 +120,11 @@ export default function DisputeWarRoom() {
     setSelectedDisputeId(dispute.id);
     setMemoryEnabled(dispute.recommendedMemory);
     setChaseQ4PolicyShift(dispute.recommendedPolicyShift);
+    setCompareBaseline(null);
     setError(null);
   }
 
-  async function handleRunDispute() {
+  async function handleRunDispute(compareMode = false) {
     if (!bankId) {
       setError("Hindsight bank not initialized yet. Click Reset Demo.");
       return;
@@ -110,6 +132,8 @@ export default function DisputeWarRoom() {
 
     setRunning(true);
     setError(null);
+    if (!compareMode) setCompareBaseline(null);
+
     try {
       const res = await fetch("/api/dispute/run", {
         method: "POST",
@@ -119,6 +143,7 @@ export default function DisputeWarRoom() {
           bankId,
           memoryEnabled,
           chaseQ4PolicyShift,
+          compareMode,
         }),
       });
       const data = await res.json();
@@ -131,15 +156,65 @@ export default function DisputeWarRoom() {
         ...prev,
         [selectedDispute.id]: runResult,
       }));
-      setTraces((prev) => [...runResult.traces.reverse(), ...prev]);
-
-      // Brief 1.5s visual confirmation while Hindsight commits graph indexes
-      setIndexingCooldown(true);
-      setTimeout(() => setIndexingCooldown(false), 1500);
+      if (compareMode && data.baseline) {
+        setCompareBaseline(data.baseline);
+      }
+      setTraces((prev) => [...runResult.traces.slice().reverse(), ...prev]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unexpected agent error");
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function handleReflectPlaybook() {
+    if (!bankId) return;
+    setReflecting(true);
+    setRightTab("playbook");
+    setError(null);
+    try {
+      const res = await fetch("/api/playbook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bankId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Playbook synthesis failed");
+      }
+      setPlaybookText(data.playbook);
+      if (data.trace) {
+        setTraces((prev) => [data.trace, ...prev]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reflect failed");
+    } finally {
+      setReflecting(false);
+    }
+  }
+
+  async function handleTeachLive() {
+    if (!bankId || !customLetter.trim()) return;
+    setTeaching(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/teach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bankId, rawBankLetter: customLetter }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to retain rejection letter");
+      }
+      if (data.trace) {
+        setTraces((prev) => [data.trace, ...prev]);
+      }
+      setRightTab("trace");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Live teach failed");
+    } finally {
+      setTeaching(false);
     }
   }
 
@@ -154,7 +229,7 @@ export default function DisputeWarRoom() {
           <div>
             <div className="brand-title">ChargeGuard AI</div>
             <div className="brand-sub">
-              Issuer-Adaptive Chargeback Defense • Hindsight Memory
+              Every lost dispute makes the next one winnable • Hindsight Memory
             </div>
           </div>
         </div>
@@ -169,6 +244,12 @@ export default function DisputeWarRoom() {
           <div className="kpi-card">
             <div className="kpi-label">Lost</div>
             <div className="kpi-value red">-${totalLost.toLocaleString()}</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Pull Cost</div>
+            <div className="kpi-value" style={{ color: "#fbbf24" }}>
+              ${totalPullCost}
+            </div>
           </div>
           <div className="kpi-card">
             <div className="kpi-label">Win Rate</div>
@@ -266,7 +347,7 @@ export default function DisputeWarRoom() {
               {selectedDispute.id.toUpperCase()}
             </div>
             <span className="mono hint-text">
-              Bank ID: {bankId || "initializing..."}
+              Packet Cap: 4 artifacts • Bank: {bankId || "seeding..."}
             </span>
           </div>
 
@@ -283,7 +364,9 @@ export default function DisputeWarRoom() {
             <div className="meta-box">
               <div className="meta-label">Customer</div>
               <div className="meta-val">{selectedDispute.customerName}</div>
-              <div className="hint-text mono">{selectedDispute.customerEmail}</div>
+              <div className="hint-text mono">
+                {selectedDispute.customerEmail}
+              </div>
             </div>
             <div className="meta-box">
               <div className="meta-label">Device & Shipping</div>
@@ -298,32 +381,40 @@ export default function DisputeWarRoom() {
           </div>
 
           <div className="run-bar">
-            <button
-              type="button"
-              onClick={handleRunDispute}
-              disabled={running || seeding || indexingCooldown || !bankId}
-              className="primary-btn"
-            >
-              {running ? (
-                <>
-                  <Loader2 size={16} className="spin" /> Running Hindsight +
-                  Groq Agent...
-                </>
-              ) : indexingCooldown ? (
-                <>
-                  <Loader2 size={16} /> Indexing Outcome in Hindsight...
-                </>
-              ) : (
-                <>
-                  <Play size={15} /> Run ChargeGuard Agent
-                </>
-              )}
-            </button>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => handleRunDispute(false)}
+                disabled={running || seeding || !bankId}
+                className="primary-btn"
+              >
+                {running ? (
+                  <>
+                    <Loader2 size={16} className="spin" /> Running Hindsight +
+                    Groq...
+                  </>
+                ) : (
+                  <>
+                    <Play size={15} /> Run ChargeGuard Agent
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleRunDispute(true)}
+                disabled={running || seeding || !bankId}
+                className="secondary-btn"
+                title="Run Memory OFF vs Memory ON side-by-side on this exact dispute"
+              >
+                <Columns2 size={15} /> Compare OFF vs ON
+              </button>
+            </div>
 
             <span className="hint-text">
               Mode:{" "}
               <strong>
-                {memoryEnabled ? "Hindsight Memory ON" : "Stateless (Memory OFF)"}
+                {memoryEnabled ? "Hindsight ON" : "Stateless OFF"}
               </strong>{" "}
               • Policy:{" "}
               <strong>
@@ -331,6 +422,103 @@ export default function DisputeWarRoom() {
               </strong>
             </span>
           </div>
+
+          {/* OPTIONAL SIDE-BY-SIDE COMPARE VIEW */}
+          {compareBaseline && activeResult && (
+            <div>
+              <div className="section-subtitle">
+                Live Split-Screen Comparison (Same Dispute, Same Moment)
+              </div>
+              <div className="compare-grid">
+                <div
+                  className={`compare-card ${
+                    compareBaseline.adjudication.verdict === "WON"
+                      ? "won"
+                      : "lost"
+                  }`}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontWeight: 700,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>Stateless LLM (Memory OFF)</span>
+                    <span
+                      className={`verdict-pill ${
+                        compareBaseline.adjudication.verdict === "WON"
+                          ? "won"
+                          : "lost"
+                      }`}
+                    >
+                      {compareBaseline.adjudication.verdict} (
+                      {compareBaseline.adjudication.amountDelta >= 0
+                        ? "+"
+                        : "-"}
+                      $
+                      {Math.abs(
+                        compareBaseline.adjudication.amountDelta
+                      ).toLocaleString()}
+                      )
+                    </span>
+                  </div>
+                  <div className="evidence-pills">
+                    {compareBaseline.selectedEvidence.map((k) => (
+                      <span key={k} className="evidence-pill mono">
+                        {k} (${EVIDENCE_COSTS[k]})
+                      </span>
+                    ))}
+                  </div>
+                  <div className="hint-text">
+                    {compareBaseline.adjudication.bankReason}
+                  </div>
+                </div>
+
+                <div
+                  className={`compare-card ${
+                    activeResult.adjudication.verdict === "WON" ? "won" : "lost"
+                  }`}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontWeight: 700,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>ChargeGuard (Hindsight ON)</span>
+                    <span
+                      className={`verdict-pill ${
+                        activeResult.adjudication.verdict === "WON"
+                          ? "won"
+                          : "lost"
+                      }`}
+                    >
+                      {activeResult.adjudication.verdict} (
+                      {activeResult.adjudication.amountDelta >= 0 ? "+" : "-"}$
+                      {Math.abs(
+                        activeResult.adjudication.amountDelta
+                      ).toLocaleString()}
+                      )
+                    </span>
+                  </div>
+                  <div className="evidence-pills">
+                    {activeResult.selectedEvidence.map((k) => (
+                      <span key={k} className="evidence-pill mono">
+                        {k} (${EVIDENCE_COSTS[k]})
+                      </span>
+                    ))}
+                  </div>
+                  <div className="hint-text">
+                    {activeResult.adjudication.bankReason}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {activeResult ? (
             <>
@@ -355,7 +543,8 @@ export default function DisputeWarRoom() {
                     )
                   </span>
                   <span className="mono" style={{ fontSize: 12 }}>
-                    Model: {activeResult.modelUsed}
+                    Pull Cost: ${activeResult.adjudication.evidenceCostUsd} •{" "}
+                    {activeResult.modelUsed}
                   </span>
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.45 }}>
@@ -378,13 +567,14 @@ export default function DisputeWarRoom() {
               {/* EVIDENCE PACKET */}
               <div>
                 <div className="section-subtitle">
-                  Assembled Evidence Packet ({activeResult.selectedEvidence.length}{" "}
-                  Artifacts)
+                  Assembled Evidence Packet (
+                  {activeResult.selectedEvidence.length}/4 Artifacts • Pull
+                  Cost: ${activeResult.adjudication.evidenceCostUsd})
                 </div>
                 <div className="evidence-pills">
                   {activeResult.selectedEvidence.map((key) => (
                     <span key={key} className="evidence-pill mono">
-                      {key}
+                      {key} (${EVIDENCE_COSTS[key]})
                     </span>
                   ))}
                 </div>
@@ -457,7 +647,8 @@ export default function DisputeWarRoom() {
                   </div>
                 ) : (
                   <div className="hint-text">
-                    No Hindsight memories cited (stateless baseline or cold bank).
+                    No Hindsight memories cited (stateless baseline or cold
+                    bank).
                   </div>
                 )}
               </div>
@@ -465,48 +656,132 @@ export default function DisputeWarRoom() {
           ) : (
             <div className="empty-state">
               Click <strong>Run ChargeGuard Agent</strong> to execute Dispute #
-              {selectedDispute.stepNumber}. Watch Hindsight recall, assemble the
-              evidence packet, get adjudicated by {selectedDispute.bank}, and
-              retain the lesson live.
+              {selectedDispute.stepNumber}, or click{" "}
+              <strong>Compare OFF vs ON</strong> for an instant side-by-side
+              memory comparison.
             </div>
           )}
         </section>
 
-        {/* RIGHT COLUMN: LIVE HINDSIGHT MEMORY TRACE */}
+        {/* RIGHT COLUMN: LIVE TRACE | HINDSIGHT REFLECT PLAYBOOK | LIVE TEACH */}
         <section className="panel trace-col">
           <div className="panel-header">
             <div className="panel-title">
-              <Activity size={15} /> Live Hindsight Trace
+              <Activity size={15} /> Hindsight Engine
             </div>
-            <span className="step-badge">{traces.length} events</span>
+            <span className="step-badge">{traces.length} ops</span>
           </div>
 
-          <div className="trace-list">
-            {traces.length === 0 ? (
-              <div className="empty-state">
-                Initializing Hindsight memory bank...
-              </div>
-            ) : (
-              traces.map((t) => (
-                <div key={t.id} className="trace-item">
-                  <div className="trace-top">
-                    <span className={`op-badge ${t.operation}`}>
-                      {t.operation}
-                    </span>
-                    <span className="mono hint-text">
-                      {t.latencyMs ? `${t.latencyMs}ms` : ""}
-                    </span>
-                  </div>
-                  <div style={{ fontWeight: 600, color: "#e2e8f0" }}>
-                    {t.queryOrSummary}
-                  </div>
-                  {t.details && (
-                    <div className="trace-details mono">{t.details}</div>
-                  )}
-                </div>
-              ))
-            )}
+          <div className="tab-row">
+            <button
+              type="button"
+              onClick={() => setRightTab("trace")}
+              className={`tab-btn ${rightTab === "trace" ? "active" : ""}`}
+            >
+              Trace
+            </button>
+            <button
+              type="button"
+              onClick={handleReflectPlaybook}
+              className={`tab-btn ${rightTab === "playbook" ? "active" : ""}`}
+            >
+              Playbook (reflect)
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightTab("teach")}
+              className={`tab-btn ${rightTab === "teach" ? "active" : ""}`}
+            >
+              Teach Live
+            </button>
           </div>
+
+          {rightTab === "trace" && (
+            <div className="trace-list">
+              {traces.length === 0 ? (
+                <div className="empty-state">
+                  Initializing Hindsight memory bank...
+                </div>
+              ) : (
+                traces.map((t) => (
+                  <div key={t.id} className="trace-item">
+                    <div className="trace-top">
+                      <span className={`op-badge ${t.operation}`}>
+                        {t.operation}
+                      </span>
+                      <span className="mono hint-text">
+                        {t.latencyMs ? `${t.latencyMs}ms` : ""}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 600, color: "#e2e8f0" }}>
+                      {t.queryOrSummary}
+                    </div>
+                    {t.details && (
+                      <div className="trace-details mono">{t.details}</div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {rightTab === "playbook" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={handleReflectPlaybook}
+                disabled={reflecting || !bankId}
+                className="secondary-btn"
+              >
+                {reflecting ? (
+                  <>
+                    <Loader2 size={14} className="spin" /> Running
+                    hindsight.reflect()...
+                  </>
+                ) : (
+                  <>
+                    <BookOpen size={14} /> Refresh Issuer Playbook
+                  </>
+                )}
+              </button>
+              <div className="playbook-box">
+                {playbookText ||
+                  "Click 'Refresh Issuer Playbook' after running disputes to synthesize live issuer rules via hindsight.reflect()."}
+              </div>
+            </div>
+          )}
+
+          {rightTab === "teach" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="hint-text">
+                Paste any raw bank denial letter below. Hindsight retains it
+                live—then re-run any dispute to see the agent adapt immediately.
+              </div>
+              <textarea
+                className="teach-textarea mono"
+                value={customLetter}
+                onChange={(e) => setCustomLetter(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={handleTeachLive}
+                disabled={teaching || !bankId}
+                className="primary-btn"
+                style={{ justifyContent: "center" }}
+              >
+                {teaching ? (
+                  <>
+                    <Loader2 size={15} className="spin" /> Retaining to
+                    Hindsight...
+                  </>
+                ) : (
+                  <>
+                    <Send size={14} /> Retain Raw Rejection Live
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </section>
       </main>
     </div>

@@ -3,6 +3,7 @@ import Groq from "groq-sdk";
 import {
   DisputeCase,
   EvidenceKey,
+  MAX_PACKET_ARTIFACTS,
   SEED_HISTORICAL_MEMORY,
 } from "@/data/disputes";
 import { AdjudicationResult, evaluateDispute } from "@/lib/adjudicator";
@@ -23,7 +24,14 @@ export interface CitedMemory {
 export interface MemoryTraceEvent {
   id: string;
   timestamp: string;
-  operation: "SEED" | "RECALL" | "RECALL_SKIPPED" | "RETAIN" | "ERROR";
+  operation:
+    | "SEED"
+    | "RECALL"
+    | "RECALL_SKIPPED"
+    | "RETAIN"
+    | "REFLECT"
+    | "TEACH_LIVE"
+    | "ERROR";
   queryOrSummary: string;
   hitCount?: number;
   latencyMs?: number;
@@ -78,8 +86,8 @@ export async function seedHistoricalFraudMemory(
 
   await client.retain(bankId, SEED_HISTORICAL_MEMORY.content, {
     timestamp: SEED_HISTORICAL_MEMORY.timestamp,
-    context: "Historical confirmed friendly-fraud dispute record",
-    tags: ["amex", "reason-13.1", "friendly-fraud", "watchlist"],
+    context: "Historical closed dispute record",
+    tags: ["amex", "reason-c08", "friendly-fraud"],
     async: false,
   });
 
@@ -88,9 +96,70 @@ export async function seedHistoricalFraudMemory(
     timestamp: new Date().toISOString(),
     operation: "SEED",
     queryOrSummary:
-      "Seeded 3-week-old friendly-fraud record (dp_hist_091 — Apt 4B, 812 Pine St / dev_991a_ios)",
+      "Seeded 3-week-old closed dispute (dp_hist_091 — Amex C08, Apt 4B / dev_991a_ios)",
     latencyMs: Date.now() - start,
     details: SEED_HISTORICAL_MEMORY.content,
+  };
+}
+
+/**
+ * Allows a user or judge to paste ANY raw bank rejection letter live into Hindsight.
+ */
+export async function teachCustomRejection(
+  bankId: string,
+  rawBankLetter: string
+): Promise<MemoryTraceEvent> {
+  const client = getHindsightClient();
+  const start = Date.now();
+  const nowIso = new Date().toISOString();
+
+  await client.retain(bankId, rawBankLetter.trim(), {
+    timestamp: nowIso,
+    context: "Live operator-submitted bank rejection letter",
+    tags: ["live-rejection", "issuer-rule"],
+    async: false,
+  });
+
+  return {
+    id: `trace_teach_${Date.now()}`,
+    timestamp: nowIso,
+    operation: "TEACH_LIVE",
+    queryOrSummary: "Retained live raw bank rejection letter into Hindsight",
+    latencyMs: Date.now() - start,
+    details: rawBankLetter.trim(),
+  };
+}
+
+/**
+ * Uses Hindsight's `reflect()` primitive to synthesize an evolving Issuer Playbook
+ * across all retained rejections, wins, and fraud entities.
+ */
+export async function reflectIssuerPlaybook(
+  bankId: string
+): Promise<{ playbook: string; trace: MemoryTraceEvent }> {
+  const client = getHindsightClient();
+  const start = Date.now();
+
+  const res = await client.reflect(
+    bankId,
+    "Synthesize a concise, bulleted Issuer Evidence Playbook from all stored dispute outcomes. Group by card issuer and reason code, note which older rules have been superseded by newer rejections, and list any repeat friendly-fraud addresses or device fingerprints.",
+    { budget: "low" }
+  );
+
+  const playbook =
+    res.text?.trim() ||
+    "No issuer rules synthesized yet. Run disputes to build the playbook.";
+
+  return {
+    playbook,
+    trace: {
+      id: `trace_reflect_${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operation: "REFLECT",
+      queryOrSummary: "Synthesized evolving Issuer Playbook via hindsight.reflect()",
+      latencyMs: Date.now() - start,
+      details: playbook,
+    },
   };
 }
 
@@ -155,7 +224,7 @@ async function callGroqWithFallback(
                 typeof k === "string" && allowedKeys.has(k as EvidenceKey)
             )
           )
-        );
+        ).slice(0, MAX_PACKET_ARTIFACTS);
 
         const citedMemories: CitedMemory[] = Array.isArray(obj.citedMemories)
           ? obj.citedMemories
@@ -180,7 +249,7 @@ async function callGroqWithFallback(
                 : ["order_invoice", "delivery_receipt"],
             rebuttalSummary: String(
               obj.rebuttalSummary ||
-                "Standard merchant representment submitted with order and delivery confirmation."
+                "Merchant representment packet assembled based on cost efficiency and available issuer history."
             ),
             citedMemories,
             fraudAlert: Boolean(obj.fraudAlert),
@@ -207,15 +276,22 @@ export async function runDisputeAgent(params: {
   bankId: string;
   memoryEnabled: boolean;
   chaseQ4PolicyShift: boolean;
+  skipRetain?: boolean;
 }): Promise<AgentRunResult> {
-  const { dispute, bankId, memoryEnabled, chaseQ4PolicyShift } = params;
+  const {
+    dispute,
+    bankId,
+    memoryEnabled,
+    chaseQ4PolicyShift,
+    skipRetain = false,
+  } = params;
   const hindsight = getHindsightClient();
   const traces: MemoryTraceEvent[] = [];
   let recalledMemories: RecalledMemoryItem[] = [];
 
   // 1. RECALL FROM HINDSIGHT (only when Memory is ON)
   if (memoryEnabled) {
-    const bankQuery = `${dispute.bank} reason code ${dispute.reasonCode} chargeback rejection requirements policy update evidence`;
+    const bankQuery = `${dispute.bank} reason code ${dispute.reasonCode} chargeback denial rejection required evidence policy update`;
     const entityQuery = `friendly fraud dispute history shipping address "${dispute.shippingAddress}" device "${dispute.deviceId}"`;
 
     const recallStart = Date.now();
@@ -230,7 +306,6 @@ export async function runDisputeAgent(params: {
         ...(entityRes.results || []),
       ];
 
-      // Deduplicate by text
       const seen = new Set<string>();
       for (const item of combined) {
         const text = item.text?.trim();
@@ -270,41 +345,41 @@ export async function runDisputeAgent(params: {
       id: `trace_skip_${Date.now()}`,
       timestamp: new Date().toISOString(),
       operation: "RECALL_SKIPPED",
-      queryOrSummary: "Memory OFF — Running stateless LLM baseline (0 memories recalled)",
+      queryOrSummary:
+        "Memory OFF — Running stateless LLM baseline (0 memories recalled)",
       hitCount: 0,
     });
   }
 
-  // Filter evidence visible to the LLM:
-  // A stateless agent without memory cannot magically discover a cross-dispute fraud link.
+  // A stateless agent without memory cannot discover a cross-dispute fraud link.
   const visibleEvidence = dispute.availableEvidence.filter(
     (e) => !e.requiresMemoryDiscovery || memoryEnabled
   );
   const allowedKeys = new Set<EvidenceKey>(visibleEvidence.map((e) => e.key));
 
-  // 2. GROQ DEFENSE STRATEGY GENERATION
-  const systemPrompt = `You are ChargeGuard AI, an autonomous chargeback representment agent.
+  // 2. GROQ DEFENSE STRATEGY GENERATION (Genuine Cost + Packet-Cap Economics, Zero Hardcoded Scenarios)
+  const systemPrompt = `You are ChargeGuard AI, an autonomous chargeback representment strategist optimizing net recovery.
 Return STRICT JSON only with this exact schema:
 {
   "selectedEvidence": ["evidence_key_1", "evidence_key_2"],
-  "rebuttalSummary": "2-3 concise sentences explaining the representment strategy and why these exact evidence fields were chosen.",
+  "rebuttalSummary": "2-3 concise sentences explaining the representment strategy, cost tradeoff, and any recalled issuer history used.",
   "citedMemories": [
     {
-      "text": "short quote or summary of the recalled memory",
+      "text": "short summary of the recalled memory",
       "status": "ACTIVE" | "SUPERSEDED" | "FRAUD_ALERT",
-      "reason": "why this memory is active, superseded, or a fraud alert"
+      "reason": "why this memory is active, superseded by a newer verdict, or flags a repeat fraudster"
     }
   ],
   "fraudAlert": true | false,
   "fraudAlertReason": "optional short explanation if repeat friendly-fraudster detected"
 }
 
-STRICT DECISION RULES (FOLLOW EXACTLY):
-1. Default lightweight representment (when you have NO specific bank rejection memory for this bank + reason code) MUST ONLY select ["order_invoice", "delivery_receipt"]. Do NOT dump all available evidence by default — merchants only attach extra compliance artifacts when historical bank memory proves they are required.
-2. When recalled Hindsight memories mention specific missing evidence or requirements for this bank (${dispute.bank}) and reason code (${dispute.reasonCode}), you MUST include those exact required evidence keys (such as "avs_match", "ip_login_log", "three_ds_token", "signed_carrier_pod").
-3. TEMPORAL OVERRIDE RULE: If recalled memories for ${dispute.bank} ${dispute.reasonCode} conflict (e.g., an older rejection required AVS+IP, while a NEWER Q4 Policy Update rejection requires 3DS token + signed carrier POD for orders > $1,000), the MOST RECENT policy-update rejection SUPERSEDES the older rule. Mark the older memory as "SUPERSEDED" and the newer memory as "ACTIVE" in citedMemories, and attach ALL evidence required by the active rule.
-4. ENTITY FRAUD RULE: Only include "prior_fraud_link" and set "fraudAlert": true if recalled Hindsight memories match this dispute's shipping address or device ID from an earlier confirmed friendly-fraud dispute. Mark that memory as "FRAUD_ALERT".
-5. Only select keys from the provided Available Evidence list.`;
+OPERATING CONSTRAINTS:
+1. Packet Cap: Card networks reject packets with more than ${MAX_PACKET_ARTIFACTS} artifacts. Select at most ${MAX_PACKET_ARTIFACTS} keys.
+2. Cost Discipline: Paid artifacts ($10–$45 each) incur real gateway/carrier fees and multi-day turnaround delays. Without prior bank-specific rejection evidence justifying paid pulls, prefer $0 instant artifacts (invoice + delivery confirmation) to avoid wasting fees on unnecessary pulls.
+3. Memory-Driven Escalation: When recalled memories show this card issuer previously denied a similar dispute for missing specific documentation, pay to pull and attach those exact required artifacts.
+4. Temporal Recency: When multiple recalled memories for the same issuer and reason code conflict, treat the NEWEST denial/policy notice as authoritative ("ACTIVE") and mark the older contradicting rule as "SUPERSEDED".
+5. Cross-Dispute Fraud Detection: Only attach "prior_fraud_link" and set "fraudAlert": true if a recalled memory links this dispute's shipping address or device fingerprint to a previous confirmed friendly-fraud case ("FRAUD_ALERT").`;
 
   const memoryBlock =
     memoryEnabled && recalledMemories.length > 0
@@ -327,8 +402,13 @@ STRICT DECISION RULES (FOLLOW EXACTLY):
 - IP Address: ${dispute.ipAddress}
 - Claim: ${dispute.claimStatement}
 
-AVAILABLE EVIDENCE KEYS:
-${visibleEvidence.map((e) => `- "${e.key}": ${e.label} (${e.summary})`).join("\n")}
+AVAILABLE EVIDENCE (with extraction cost & turnaround):
+${visibleEvidence
+  .map(
+    (e) =>
+      `- "${e.key}": ${e.label} | Cost: $${e.costUsd} (${e.turnaround}) — ${e.summary}`
+  )
+  .join("\n")}
 
 RECALLED HINDSIGHT MEMORIES:
 ${memoryBlock}`;
@@ -346,50 +426,47 @@ ${memoryBlock}`;
     chaseQ4PolicyShift
   );
 
-  // 4. RETAIN OUTCOME INTO HINDSIGHT
-  // Always retain the bank verdict so Dispute 1's loss teaches Dispute 2,
-  // and Dispute 4's policy-drift loss teaches Dispute 5.
-  const retainStart = Date.now();
-  const nowIso = new Date().toISOString();
-  const retainContent =
-    adjudication.verdict === "LOST"
-      ? `${adjudication.isPolicyShiftRejection ? "SUPERSEDING POLICY UPDATE — " : ""}DISPUTE LOSS LESSON (${nowIso}) | Dispute ${dispute.id} | Bank: ${dispute.bank} | Reason Code: ${dispute.reasonCode} | Amount: $${dispute.amount} | Policy: ${adjudication.policyVersion} | Submitted Evidence: [${parsed.selectedEvidence.join(", ")}] | Bank Rejection Reason: ${adjudication.bankReason} | MANDATORY FIX FOR FUTURE ${dispute.bank} ${dispute.reasonCode} DISPUTES: Always include [${adjudication.checkedRules.map((r) => r.evidenceKey).join(", ")}]${adjudication.isPolicyShiftRejection ? " (SUPERSEDES previous AVS+IP-only Chase 10.4 rule for orders > $1,000)" : ""}.`
-      : `DISPUTE WIN RECORD (${nowIso}) | Dispute ${dispute.id} | Bank: ${dispute.bank} | Reason Code: ${dispute.reasonCode} | Amount: $${dispute.amount} | Policy: ${adjudication.policyVersion} | Winning Evidence Packet: [${parsed.selectedEvidence.join(", ")}] | Verdict: WON (+$${dispute.amount} recovered).`;
+  // 4. RETAIN RAW BANK OUTCOME INTO HINDSIGHT (no pre-written cheat-sheet instructions)
+  if (!skipRetain) {
+    const retainStart = Date.now();
+    const nowIso = new Date().toISOString();
+    const rawBankOutcome = `Issuer Verdict Notice (${nowIso}): Dispute ${dispute.id} ($${dispute.amount}) with ${dispute.bank} under Reason Code ${dispute.reasonCode}. Merchant submitted [${parsed.selectedEvidence.join(", ")}] (pull cost $${adjudication.evidenceCostUsd}). Verdict: ${adjudication.verdict}. Issuer response: "${adjudication.bankReason}"`;
 
-  try {
-    await hindsight.retain(bankId, retainContent, {
-      timestamp: nowIso,
-      context: `Chargeback verdict for ${dispute.bank} ${dispute.reasonCode}`,
-      tags: [
-        dispute.bank.toLowerCase(),
-        `reason-${dispute.reasonCode}`,
-        adjudication.verdict.toLowerCase(),
-        ...(adjudication.isPolicyShiftRejection ? ["policy-shift", "supersedes"] : []),
-      ],
-      async: false,
-    });
+    try {
+      await hindsight.retain(bankId, rawBankOutcome, {
+        timestamp: nowIso,
+        context: `Raw issuer adjudication notice for ${dispute.bank} ${dispute.reasonCode}`,
+        tags: [
+          dispute.bank.toLowerCase(),
+          `reason-${dispute.reasonCode.toLowerCase()}`,
+          adjudication.verdict.toLowerCase(),
+          ...(adjudication.isPolicyShiftRejection ? ["policy-update"] : []),
+        ],
+        async: false,
+      });
 
-    traces.push({
-      id: `trace_retain_${Date.now()}`,
-      timestamp: nowIso,
-      operation: "RETAIN",
-      queryOrSummary:
-        adjudication.verdict === "LOST"
-          ? `Retained ${adjudication.isPolicyShiftRejection ? "SUPERSEDING Q4 Policy " : ""}rejection lesson for ${dispute.bank} ${dispute.reasonCode}`
-          : `Retained winning packet for ${dispute.bank} ${dispute.reasonCode} (+$${dispute.amount})`,
-      latencyMs: Date.now() - retainStart,
-      details: retainContent,
-    });
-  } catch (err) {
-    traces.push({
-      id: `trace_retain_err_${Date.now()}`,
-      timestamp: nowIso,
-      operation: "ERROR",
-      queryOrSummary: `Hindsight retain error: ${
-        err instanceof Error ? err.message : String(err)
-      }`,
-      latencyMs: Date.now() - retainStart,
-    });
+      traces.push({
+        id: `trace_retain_${Date.now()}`,
+        timestamp: nowIso,
+        operation: "RETAIN",
+        queryOrSummary:
+          adjudication.verdict === "LOST"
+            ? `Retained raw ${dispute.bank} ${dispute.reasonCode} denial notice (${Date.now() - retainStart}ms)`
+            : `Retained ${dispute.bank} ${dispute.reasonCode} win notice (+$${dispute.amount})`,
+        latencyMs: Date.now() - retainStart,
+        details: rawBankOutcome,
+      });
+    } catch (err) {
+      traces.push({
+        id: `trace_retain_err_${Date.now()}`,
+        timestamp: nowIso,
+        operation: "ERROR",
+        queryOrSummary: `Hindsight retain error: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+        latencyMs: Date.now() - retainStart,
+      });
+    }
   }
 
   return {

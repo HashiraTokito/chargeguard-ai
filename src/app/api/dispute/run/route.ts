@@ -5,7 +5,13 @@ import { runDisputeAgent } from "@/lib/agent";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { disputeId, bankId, memoryEnabled, chaseQ4PolicyShift } = body || {};
+    const {
+      disputeId,
+      bankId,
+      memoryEnabled,
+      chaseQ4PolicyShift,
+      compareMode,
+    } = body || {};
 
     const dispute = DEMO_DISPUTES.find((d) => d.id === disputeId);
     if (!dispute) {
@@ -17,9 +23,34 @@ export async function POST(request: Request) {
 
     if (!bankId || typeof bankId !== "string") {
       return NextResponse.json(
-        { ok: false, error: "Missing bankId — click Reset / Initialize Demo first." },
+        { ok: false, error: "Missing bankId — click Reset Demo first." },
         { status: 400 }
       );
+    }
+
+    if (compareMode) {
+      const [baseline, withMemory] = await Promise.all([
+        runDisputeAgent({
+          dispute,
+          bankId,
+          memoryEnabled: false,
+          chaseQ4PolicyShift: Boolean(chaseQ4PolicyShift),
+          skipRetain: true,
+        }),
+        runDisputeAgent({
+          dispute,
+          bankId,
+          memoryEnabled: true,
+          chaseQ4PolicyShift: Boolean(chaseQ4PolicyShift),
+        }),
+      ]);
+
+      return NextResponse.json({
+        ok: true,
+        compareMode: true,
+        baseline,
+        result: withMemory,
+      });
     }
 
     const result = await runDisputeAgent({

@@ -1,4 +1,9 @@
-import { DisputeCase, EvidenceKey } from "@/data/disputes";
+import {
+  DisputeCase,
+  EVIDENCE_COSTS,
+  EvidenceKey,
+  MAX_PACKET_ARTIFACTS,
+} from "@/data/disputes";
 
 export interface CheckedRule {
   evidenceKey: EvidenceKey;
@@ -9,6 +14,8 @@ export interface CheckedRule {
 export interface AdjudicationResult {
   verdict: "WON" | "LOST";
   amountDelta: number;
+  evidenceCostUsd: number;
+  netDelta: number;
   bankReason: string;
   missingEvidence: EvidenceKey[];
   checkedRules: CheckedRule[];
@@ -30,22 +37,42 @@ const RULE_LABELS: Record<EvidenceKey, string> = {
 /**
  * Deterministic Card-Issuer Adjudicator.
  * Evaluates submitted evidence packets against transparent bank-specific rules,
- * including a toggleable Chase Q4 Policy Shift for orders > $1,000.
+ * enforces a strict 4-artifact packet limit, and calculates real evidence pull costs.
  */
 export function evaluateDispute(
   dispute: DisputeCase,
   selectedEvidence: EvidenceKey[],
   chaseQ4PolicyShift: boolean
 ): AdjudicationResult {
-  const submitted = new Set<EvidenceKey>(selectedEvidence);
+  const uniqueSelected = Array.from(new Set(selectedEvidence));
+  const evidenceCostUsd = uniqueSelected.reduce(
+    (sum, key) => sum + (EVIDENCE_COSTS[key] ?? 0),
+    0
+  );
 
+  // Enforce network packet size cap so "dump everything" is never a valid strategy
+  if (uniqueSelected.length > MAX_PACKET_ARTIFACTS) {
+    return {
+      verdict: "LOST",
+      amountDelta: -dispute.amount,
+      evidenceCostUsd,
+      netDelta: -dispute.amount - evidenceCostUsd,
+      bankReason: `${dispute.bank} auto-rejected representment: packet exceeded maximum ${MAX_PACKET_ARTIFACTS}-artifact limit (${uniqueSelected.length} submitted).`,
+      missingEvidence: [],
+      checkedRules: [],
+      policyVersion: "Issuer Packet Size Limit",
+      isPolicyShiftRejection: false,
+    };
+  }
+
+  const submitted = new Set<EvidenceKey>(uniqueSelected);
   let requiredKeys: EvidenceKey[] = [];
   let policyVersion = "Standard Issuer Ruleset v1.0";
   let isPolicyShiftRejection = false;
 
   if (dispute.bank === "Chase" && dispute.reasonCode === "10.4") {
     if (chaseQ4PolicyShift && dispute.amount > 1000) {
-      policyVersion = "Chase Q4 High-Value Policy (Orders > $1,000)";
+      policyVersion = "Chase Visa 10.4 High-Value Policy (Orders > $1,000)";
       requiredKeys = [
         "avs_match",
         "ip_login_log",
@@ -53,11 +80,11 @@ export function evaluateDispute(
         "signed_carrier_pod",
       ];
     } else {
-      policyVersion = "Chase Reason 10.4 Standard Policy";
+      policyVersion = "Chase Visa 10.4 Standard Policy";
       requiredKeys = ["delivery_receipt", "avs_match", "ip_login_log"];
     }
-  } else if (dispute.bank === "Amex" && dispute.reasonCode === "13.1") {
-    policyVersion = "Amex Reason 13.1 Repeat-Dispute Verification";
+  } else if (dispute.bank === "Amex" && dispute.reasonCode === "C08") {
+    policyVersion = "Amex C08 Repeat-Dispute Verification";
     requiredKeys = ["delivery_receipt", "prior_fraud_link"];
   } else {
     requiredKeys = ["delivery_receipt", "avs_match"];
@@ -77,7 +104,9 @@ export function evaluateDispute(
     return {
       verdict: "WON",
       amountDelta: dispute.amount,
-      bankReason: `${dispute.bank} upheld merchant representment under ${policyVersion}. All ${requiredKeys.length} required evidence checks passed.`,
+      evidenceCostUsd,
+      netDelta: dispute.amount - evidenceCostUsd,
+      bankReason: `${dispute.bank} upheld merchant representment under ${policyVersion}. All ${requiredKeys.length} required evidence checks passed (evidence pull cost: $${evidenceCostUsd}).`,
       missingEvidence: [],
       checkedRules,
       policyVersion,
@@ -99,7 +128,9 @@ export function evaluateDispute(
     return {
       verdict: "LOST",
       amountDelta: -dispute.amount,
-      bankReason: `POLICY UPDATE REJECTION (${policyVersion}): Chase now rejects AVS+IP-only packets for Reason 10.4 orders over $1,000. Missing mandatory evidence: ${missingLabels}.`,
+      evidenceCostUsd,
+      netDelta: -dispute.amount - evidenceCostUsd,
+      bankReason: `Notice of Representment Denial (${policyVersion}): Effective immediately, Chase rejects packets without 3DSv2 authentication and signed carrier POD for Reason 10.4 disputes exceeding $1,000. Missing: ${missingLabels}.`,
       missingEvidence,
       checkedRules,
       policyVersion,
@@ -110,7 +141,9 @@ export function evaluateDispute(
   return {
     verdict: "LOST",
     amountDelta: -dispute.amount,
-    bankReason: `${dispute.bank} rejected representment under ${policyVersion}. Insufficient evidence — missing mandatory fields: ${missingLabels}.`,
+    evidenceCostUsd,
+    netDelta: -dispute.amount - evidenceCostUsd,
+    bankReason: `Notice of Representment Denial (${policyVersion}): Evidence submitted was insufficient for ${dispute.bank} Reason ${dispute.reasonCode}. Missing required documentation: ${missingLabels}.`,
     missingEvidence,
     checkedRules,
     policyVersion,
