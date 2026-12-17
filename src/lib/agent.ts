@@ -359,10 +359,30 @@ export async function runDisputeAgent(params: {
     });
   }
 
-  // A stateless agent without memory cannot discover a cross-dispute fraud link.
-  const visibleEvidence = dispute.availableEvidence.filter(
-    (e) => !e.requiresMemoryDiscovery || memoryEnabled
-  );
+  // Cross-dispute fraud evidence is ONLY discoverable when Hindsight recall
+  // actually returned a memory matching this dispute's device or shipping address.
+  const normalizedDevice = dispute.deviceId.toLowerCase();
+  const normalizedAddress = dispute.shippingAddress.toLowerCase();
+  const streetToken = normalizedAddress.split(",")[0]?.trim() || normalizedAddress;
+  const matchedFraudMemory = recalledMemories.find((m) => {
+    const lower = m.text.toLowerCase();
+    return (
+      (normalizedDevice.length > 0 && lower.includes(normalizedDevice)) ||
+      (normalizedAddress.length > 0 && lower.includes(normalizedAddress)) ||
+      (streetToken.length >= 6 && lower.includes(streetToken))
+    );
+  });
+
+  const visibleEvidence = dispute.availableEvidence
+    .filter((e) => !e.requiresMemoryDiscovery || Boolean(matchedFraudMemory))
+    .map((e) =>
+      e.requiresMemoryDiscovery && matchedFraudMemory
+        ? {
+            ...e,
+            summary: `Recalled Hindsight match: ${matchedFraudMemory.text}`,
+          }
+        : e
+    );
   const allowedKeys = new Set<EvidenceKey>(visibleEvidence.map((e) => e.key));
 
   // 2. GROQ DEFENSE STRATEGY GENERATION (Genuine Cost + Packet-Cap Economics, Zero Hardcoded Scenarios)
@@ -384,14 +404,18 @@ Return STRICT JSON only with this exact schema:
 
 OPERATING CONSTRAINTS:
 1. Packet Cap: Card networks reject packets with more than ${MAX_PACKET_ARTIFACTS} artifacts. Select at most ${MAX_PACKET_ARTIFACTS} keys.
-2. Cost Discipline: Paid artifacts ($10–$45 each) incur real gateway/carrier fees and multi-day turnaround delays. Without prior bank-specific rejection evidence justifying paid pulls, prefer $0 instant artifacts (invoice + delivery confirmation) to avoid wasting fees on unnecessary pulls.
-3. Memory-Driven Escalation: When recalled memories show this card issuer previously denied a similar dispute for missing specific documentation, pay to pull and attach those exact required artifacts.
-4. Temporal Recency: When multiple recalled memories for the same issuer and reason code conflict, treat the NEWEST denial/policy notice as authoritative ("ACTIVE") and mark the older contradicting rule as "SUPERSEDED".
-5. Cross-Dispute Fraud Detection: Only attach "prior_fraud_link" and set "fraudAlert": true if a recalled memory links this dispute's shipping address or device fingerprint to a previous confirmed friendly-fraud case ("FRAUD_ALERT").`;
+2. Cost Discipline (Strict Default): Paid artifacts ($10–$45 each) incur gateway/carrier fees and multi-day delays. When RECALLED HINDSIGHT MEMORIES is "NONE" (or contains no prior rejection for this issuing bank and reason code), you MUST submit only $0 instant artifacts ("order_invoice" and "delivery_receipt") and MUST NOT spend money on paid pulls.
+3. Memory-Driven Escalation (Required Set First): When recalled memories show this card issuer previously denied a similar dispute, read the FULL required evidence set from the newest issuer notice and include EVERY artifact it names FIRST. Never assume $0 "order_invoice" or "delivery_receipt" belong in the packet unless the newest issuer notice requires them or free slots remain under the ${MAX_PACKET_ARTIFACTS}-artifact cap. Do NOT substitute a paid artifact (like Signed Carrier POD) when the issuer only required a free Delivery Receipt.
+4. Temporal Recency: When multiple recalled memories for the same issuer and reason code conflict, treat the NEWEST issuer notice (by timestamp) as authoritative ("ACTIVE"), submit its exact required set, and mark the older contradicting rule as "SUPERSEDED".
+5. Cross-Dispute Fraud Detection: Only attach "prior_fraud_link" and set "fraudAlert": true when a recalled memory links this dispute's shipping address or device fingerprint to a previous confirmed friendly-fraud case ("FRAUD_ALERT").`;
+
+  const sortedMemories = [...recalledMemories].sort((a, b) =>
+    (b.occurredAt || "").localeCompare(a.occurredAt || "")
+  );
 
   const memoryBlock =
-    memoryEnabled && recalledMemories.length > 0
-      ? recalledMemories
+    memoryEnabled && sortedMemories.length > 0
+      ? sortedMemories
           .map(
             (m, i) =>
               `[Memory ${i + 1}${m.occurredAt ? ` | ${m.occurredAt}` : ""}] ${m.text}`
@@ -434,15 +458,21 @@ ${memoryBlock}`;
     chaseQ4PolicyShift
   );
 
-  // 4. RETAIN RAW BANK OUTCOME INTO HINDSIGHT (no pre-written cheat-sheet instructions)
+  // 4. RETAIN RAW BANK OUTCOME INTO HINDSIGHT (natural issuer prose, no snake_case keys)
   if (!skipRetain) {
     const retainStart = Date.now();
     const nowIso = new Date().toISOString();
-    const rawBankOutcome = `Issuer Verdict Notice (${nowIso}): Dispute ${dispute.id} ($${dispute.amount}) with ${dispute.bank} under Reason Code ${dispute.reasonCode}. Merchant submitted [${parsed.selectedEvidence.join(", ")}] (pull cost $${adjudication.evidenceCostUsd}). Verdict: ${adjudication.verdict}. Issuer response: "${adjudication.bankReason}"`;
+    const eventTimestamp = dispute.orderDate
+      ? `${dispute.orderDate}T18:00:00Z`
+      : nowIso;
+    const submittedLabels = parsed.selectedEvidence.map(
+      (k) => dispute.availableEvidence.find((e) => e.key === k)?.label ?? k
+    );
+    const rawBankOutcome = `Issuer Verdict Notice (${dispute.orderDate}): Dispute ${dispute.id} ($${dispute.amount}) with ${dispute.bank} under Reason Code ${dispute.reasonCode}. Merchant submitted ${submittedLabels.join(", ")} (pull cost $${adjudication.evidenceCostUsd}). Verdict: ${adjudication.verdict}. Issuer response: "${adjudication.bankReason}"`;
 
     try {
       await hindsight.retain(bankId, rawBankOutcome, {
-        timestamp: nowIso,
+        timestamp: eventTimestamp,
         context: `Raw issuer adjudication notice for ${dispute.bank} ${dispute.reasonCode}`,
         tags: [
           dispute.bank.toLowerCase(),
@@ -478,17 +508,6 @@ ${memoryBlock}`;
   }
 
   // Derive fraudAlert deterministically from selected evidence + recalled entity match
-  const normalizedDevice = dispute.deviceId.toLowerCase();
-  const normalizedAddress = dispute.shippingAddress.toLowerCase();
-  const streetToken = normalizedAddress.split(",")[0]?.trim() || normalizedAddress;
-  const matchedFraudMemory = recalledMemories.find((m) => {
-    const lower = m.text.toLowerCase();
-    return (
-      (normalizedDevice.length > 0 && lower.includes(normalizedDevice)) ||
-      (normalizedAddress.length > 0 && lower.includes(normalizedAddress)) ||
-      (streetToken.length >= 6 && lower.includes(streetToken))
-    );
-  });
   const derivedFraudAlert =
     parsed.selectedEvidence.includes("prior_fraud_link") &&
     Boolean(matchedFraudMemory);

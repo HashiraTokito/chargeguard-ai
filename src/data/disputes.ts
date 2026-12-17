@@ -243,9 +243,9 @@ export const DEMO_DISPUTES: DisputeCase[] = [
         key: "prior_fraud_link",
         label: "Cross-Dispute Fraud Link",
         costUsd: 0,
-        turnaround: "Hindsight Entity Graph ($0)",
+        turnaround: "Hindsight Recall ($0)",
         summary:
-          "Links Apt 4B, 812 Pine St & dev_991a_ios to prior confirmed friendly-fraud dispute dp_hist_091 (r.verma.old@gmail.com)",
+          "Dynamic cross-dispute link populated from recalled historical friendly-fraud records.",
         requiresMemoryDiscovery: true,
       },
     ],

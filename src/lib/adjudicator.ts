@@ -24,14 +24,14 @@ export interface AdjudicationResult {
 }
 
 const RULE_LABELS: Record<EvidenceKey, string> = {
-  order_invoice: "Itemized Order Invoice",
-  delivery_receipt: "Carrier Delivery Confirmation",
-  avs_match: "AVS Billing Street & ZIP Match",
-  ip_login_log: "Authenticated IP / Session Log",
-  prior_undisputed_order: "Prior Undisputed Customer Order",
-  three_ds_token: "3DSv2 Authentication Token (CAVV)",
-  signed_carrier_pod: "Signed Carrier Proof of Delivery (POD)",
-  prior_fraud_link: "Cross-Dispute Friendly-Fraud Entity Link",
+  order_invoice: "Order Invoice",
+  delivery_receipt: "Delivery Receipt",
+  avs_match: "AVS Billing Match",
+  ip_login_log: "IP & Session Log",
+  prior_undisputed_order: "Prior Undisputed Order",
+  three_ds_token: "3DS Auth Token",
+  signed_carrier_pod: "Signed Carrier POD",
+  prior_fraud_link: "Cross-Dispute Fraud Link",
 };
 
 /**
@@ -113,7 +113,11 @@ export function evaluateDispute(
     };
   }
 
-  const missingLabels = missingEvidence.map((k) => RULE_LABELS[k]).join(" + ");
+  const missingLabels = missingEvidence.map((k) => RULE_LABELS[k]).join(", ");
+  const passedLabels = checkedRules
+    .filter((r) => r.passed)
+    .map((r) => r.ruleLabel);
+  const allRequiredLabels = requiredKeys.map((k) => RULE_LABELS[k]).join(", ");
 
   if (
     dispute.bank === "Chase" &&
@@ -128,7 +132,7 @@ export function evaluateDispute(
       amountDelta: -dispute.amount,
       evidenceCostUsd,
       netDelta: -dispute.amount - evidenceCostUsd,
-      bankReason: `Notice of Representment Denial (${policyVersion}): Effective immediately, Chase rejects packets without 3DSv2 authentication and signed carrier POD for Reason 10.4 disputes exceeding $1,000. Missing: ${missingLabels}.`,
+      bankReason: `Representment declined by Chase High-Value Dispute Desk (${policyVersion}). Effective immediately for Visa 10.4 disputes over $1,000, Chase requires the exact four-artifact set: ${allRequiredLabels} (Order Invoice and Delivery Receipt alone do not satisfy high-value requirements). This packet lacked ${missingLabels}.`,
       missingEvidence,
       checkedRules,
       policyVersion,
@@ -141,7 +145,7 @@ export function evaluateDispute(
     amountDelta: -dispute.amount,
     evidenceCostUsd,
     netDelta: -dispute.amount - evidenceCostUsd,
-    bankReason: `Notice of Representment Denial (${policyVersion}): Evidence submitted was insufficient for ${dispute.bank} Reason ${dispute.reasonCode}. Missing required documentation: ${missingLabels}.`,
+    bankReason: `Representment declined by ${dispute.bank} Dispute Resolution (${policyVersion}). To uphold a ${dispute.bank} Reason ${dispute.reasonCode} rebuttal, the complete required evidence set is: ${allRequiredLabels}. ${passedLabels.length > 0 ? `Accepted from your submission: ${passedLabels.join(", ")}. ` : ""}Not provided: ${missingLabels}.`,
     missingEvidence,
     checkedRules,
     policyVersion,

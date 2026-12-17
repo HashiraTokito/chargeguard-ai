@@ -46,7 +46,7 @@ export default function DisputeWarRoom() {
   const [playbookText, setPlaybookText] = useState<string>("");
   const [reflecting, setReflecting] = useState<boolean>(false);
   const [customLetter, setCustomLetter] = useState<string>(
-    "Notice of Representment Denial (Chase Visa 10.4): Effective today, Chase requires prior_undisputed_order in addition to avs_match and ip_login_log for enterprise workstation disputes."
+    "Chase Dispute Resolution Notice (Visa 10.4): Effective today, for enterprise workstation disputes, Chase requires evidence of a prior undisputed customer order in addition to AVS billing street and ZIP match and authenticated IP session logs."
   );
   const [teaching, setTeaching] = useState<boolean>(false);
 
