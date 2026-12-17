@@ -1,7 +1,9 @@
 # ChargeGuard AI
 
 **Every lost dispute makes your next one winnable.**  
-An issuer-adaptive chargeback & friendly-fraud defense agent powered by [Hindsight](https://github.com/vectorize-io/hindsight) (`retain`, `recall`, and `reflect`).
+An issuer-adaptive chargeback & friendly-fraud defense agent powered by [Hindsight](https://github.com/vectorize-io/hindsight) (`createBank` with domain mission, tag-scoped `recall`, `retain`, and `reflect`).
+
+> **Live Demo:** Deploy to Vercel (see [Deploy to Vercel](#deploy-to-vercel) below) and paste your `https://<your-app>.vercel.app` URL here. Includes an offline **Replay recorded run** fallback (`/replay.json`).
 
 ---
 
@@ -34,8 +36,8 @@ Deterministic Issuer Adjudicator (Transparent Rule Checklist + Live Q4 Policy Sh
 Hindsight Retain (Raw Issuer Verdict Notice) ──▶ Hindsight Reflect (Live Issuer Playbook)
 ```
 
-- **Two-Scope Production Moat:** In production, Hindsight isolates memory into two banks: a **private merchant bank** (customer emails, addresses, device fingerprints) and a **shared anonymized issuer playbook bank** (card-issuer denial rules). One merchant's lost dispute teaches every merchant on the network without leaking PII.
-- **Development Workflow:** Built and coordinated using **Band AI desktop** alongside Groq (`openai/gpt-oss-120b` / `qwen/qwen3-32b`) and Vectorize Hindsight Cloud.
+- **Next Phase — Two-Scope Production Roadmap:** In the current demo, a single Hindsight bank isolates each session using tag-scoped recall (`bank` + `reasonCode` vs. `friendly-fraud`). The next production phase splits memory into two banks: a **private merchant bank** (customer emails, addresses, device fingerprints) and a **shared anonymized issuer playbook bank** (card-issuer denial rules) so one merchant's lost dispute teaches the network without leaking PII.
+- **Development Workflow:** Built and coordinated using **Band AI desktop** alongside Groq (`openai/gpt-oss-120b` / `openai/gpt-oss-20b` / `qwen/qwen3.8-27b`) and Vectorize Hindsight Cloud.
 
 ---
 
@@ -59,6 +61,14 @@ GROQ_API_KEY=your_groq_api_key
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000).
+
+### Deploy to Vercel
+1. Import this GitHub repository in [Vercel](https://vercel.com/new) (Framework Preset: **Next.js**).
+2. Add the following Environment Variables in **Project Settings → Environment Variables** (never commit `.env.local`):
+   - `HINDSIGHT_API_KEY`
+   - `HINDSIGHT_BASE_URL` (`https://api.hindsight.vectorize.io`)
+   - `GROQ_API_KEY`
+3. Deploy and paste the resulting production URL at the top of this README.
 
 ---
 

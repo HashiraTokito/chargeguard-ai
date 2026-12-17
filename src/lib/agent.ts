@@ -84,6 +84,13 @@ export async function seedHistoricalFraudMemory(
   const client = getHindsightClient();
   const start = Date.now();
 
+  await client.createBank(bankId, {
+    retainMission:
+      "Extract exact card-issuer representment evidence requirements by bank, reason code, order amount threshold, and effective date, plus customer shipping addresses, device fingerprints, and confirmed friendly-fraud outcomes.",
+    reflectMission:
+      "Maintain an accurate Issuer Evidence Playbook grouped by card issuer and reason code. Flag older rules superseded by newer policy updates and highlight repeat friendly-fraud addresses or device fingerprints.",
+  });
+
   await client.retain(bankId, SEED_HISTORICAL_MEMORY.content, {
     timestamp: SEED_HISTORICAL_MEMORY.timestamp,
     context: "Historical closed dispute record",
@@ -96,7 +103,7 @@ export async function seedHistoricalFraudMemory(
     timestamp: new Date().toISOString(),
     operation: "SEED",
     queryOrSummary:
-      "Seeded 3-week-old closed dispute (dp_hist_091 — Amex C08, Apt 4B / dev_991a_ios)",
+      "Created bank with domain mission + seeded 3-week-old closed dispute (dp_hist_091 — Amex C08, Apt 4B / dev_991a_ios)",
     latencyMs: Date.now() - start,
     details: SEED_HISTORICAL_MEMORY.content,
   };
@@ -113,10 +120,20 @@ export async function teachCustomRejection(
   const start = Date.now();
   const nowIso = new Date().toISOString();
 
+  const lowerLetter = rawBankLetter.toLowerCase();
+  const detectedTags = ["live-rejection", "issuer-rule"];
+  if (lowerLetter.includes("chase")) detectedTags.push("chase");
+  if (lowerLetter.includes("amex") || lowerLetter.includes("american express")) {
+    detectedTags.push("amex");
+  }
+  if (lowerLetter.includes("citi")) detectedTags.push("citi");
+  if (lowerLetter.includes("10.4")) detectedTags.push("reason-10.4");
+  if (lowerLetter.includes("c08")) detectedTags.push("reason-c08");
+
   await client.retain(bankId, rawBankLetter.trim(), {
     timestamp: nowIso,
     context: "Live operator-submitted bank rejection letter",
-    tags: ["live-rejection", "issuer-rule"],
+    tags: detectedTags,
     async: false,
   });
 
@@ -302,11 +319,24 @@ export async function runDisputeAgent(params: {
     const bankQuery = `${dispute.bank} reason code ${dispute.reasonCode} chargeback denial rejection required evidence policy update`;
     const entityQuery = `friendly fraud dispute history shipping address "${dispute.shippingAddress}" device "${dispute.deviceId}"`;
 
+    const bankTag = dispute.bank.toLowerCase();
+    const reasonTag = `reason-${dispute.reasonCode.toLowerCase()}`;
+
     const recallStart = Date.now();
     try {
       const [bankRes, entityRes] = await Promise.all([
-        hindsight.recall(bankId, bankQuery, { budget: "mid", maxTokens: 1500 }),
-        hindsight.recall(bankId, entityQuery, { budget: "mid", maxTokens: 1000 }),
+        hindsight.recall(bankId, bankQuery, {
+          budget: "mid",
+          maxTokens: 900,
+          tags: [bankTag, reasonTag],
+          tagsMatch: "all_strict",
+        }),
+        hindsight.recall(bankId, entityQuery, {
+          budget: "mid",
+          maxTokens: 500,
+          tags: ["friendly-fraud"],
+          tagsMatch: "any_strict",
+        }),
       ]);
 
       const combined = [
