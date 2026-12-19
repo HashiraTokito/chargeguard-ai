@@ -9,7 +9,7 @@
 *An issuer-adaptive chargeback & friendly-fraud defense agent powered by [Hindsight](https://github.com/vectorize-io/hindsight) two-bank persistent memory, tag-scoped recall, persistent Mental Models, and real-time Groq streaming.*
 
 <p align="center">
-  <a href="https://chargeguard-ai.vercel.app" target="_blank">
+  <a href="https://chargeguard-ai-jet.vercel.app/" target="_blank">
     <img src="https://img.shields.io/badge/Live_Demo-Launch_on_Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo on Vercel" />
   </a>
   <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FHashiraTokito%2Fchargeguard-ai&env=HINDSIGHT_API_KEY,HINDSIGHT_BASE_URL,GROQ_API_KEY&project-name=chargeguard-ai&repository-name=chargeguard-ai" target="_blank">
@@ -31,7 +31,7 @@
   <img src="https://img.shields.io/badge/Memory-Two--Bank_Hindsight-6366f1?style=flat-square" alt="Hindsight Memory" />
 </p>
 
-> **Note:** Update the `Live Demo` badge URL above with your deployed Vercel domain once live. The app also ships with an offline **Open Recorded Replay** mode (`/war-room?replay=1`) backed by a genuine recorded 5-dispute run (`/public/replay.json`).
+> **Live App:** [https://chargeguard-ai-jet.vercel.app/](https://chargeguard-ai-jet.vercel.app/) • **Offline Fallback:** [Open Recorded Replay](https://chargeguard-ai-jet.vercel.app/war-room?replay=1) (`/public/replay.json`).
 
 </div>
 
@@ -198,7 +198,7 @@ npm run build
    - `HINDSIGHT_API_KEY`
    - `HINDSIGHT_BASE_URL` = `https://api.hindsight.vectorize.io`
    - `GROQ_API_KEY`
-4. Click **Deploy** and update the **Live Demo** badge URL at the top of this README.
+4. Click **Deploy** to publish your own live instance.
 
 ---
 
