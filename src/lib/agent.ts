@@ -53,6 +53,13 @@ export function getScopedBankIds(sessionBankId: string): {
   };
 }
 
+export interface AgentProgressEvent {
+  stage: "recall" | "strategy" | "adjudicate" | "retain";
+  status: "running" | "done";
+  message: string;
+  latencyMs?: number;
+}
+
 export interface AgentRunResult {
   disputeId: string;
   bankId: string;
@@ -407,6 +414,7 @@ export async function runDisputeAgent(params: {
   memoryEnabled: boolean;
   chaseQ4PolicyShift: boolean;
   skipRetain?: boolean;
+  onProgress?: (event: AgentProgressEvent) => void;
 }): Promise<AgentRunResult> {
   const {
     dispute,
@@ -414,6 +422,7 @@ export async function runDisputeAgent(params: {
     memoryEnabled,
     chaseQ4PolicyShift,
     skipRetain = false,
+    onProgress,
   } = params;
   const hindsight = getHindsightClient();
   const { issuerBankId, merchantBankId } = getScopedBankIds(bankId);
@@ -450,6 +459,11 @@ export async function runDisputeAgent(params: {
 
   // 1. TWO-BANK RECALL FROM HINDSIGHT (only when Memory is ON)
   if (memoryEnabled) {
+    onProgress?.({
+      stage: "recall",
+      status: "running",
+      message: `Querying ${issuerBankId} (${dispute.bank} ${dispute.reasonCode}) + ${merchantBankId}...`,
+    });
     const bankQuery = `${dispute.bank} reason code ${dispute.reasonCode} chargeback denial rejection required evidence policy update`;
     const entityQuery = `friendly fraud dispute history shipping address "${dispute.shippingAddress}" device "${dispute.deviceId}"`;
 
@@ -499,14 +513,21 @@ export async function runDisputeAgent(params: {
         }
       }
 
+      const recallLatency = Date.now() - recallStart;
       traces.push({
         id: `trace_recall_${Date.now()}`,
         timestamp: new Date().toISOString(),
         operation: "RECALL",
         queryOrSummary: `Recalled ${recalledMemories.length} memories (${(bankRes.results || []).length} from ${issuerBankId} [${bankTag}+${reasonTag}], ${matchedEntityResults.length} entity matches from ${merchantBankId})`,
         hitCount: recalledMemories.length,
-        latencyMs: Date.now() - recallStart,
+        latencyMs: recallLatency,
         details: recalledMemories.map((m) => `• ${m.text}`).join("\n"),
+      });
+      onProgress?.({
+        stage: "recall",
+        status: "done",
+        message: `Recalled ${recalledMemories.length} memories (${(bankRes.results || []).length} issuer, ${matchedEntityResults.length} entity)`,
+        latencyMs: recallLatency,
       });
     } catch (err) {
       traces.push({
@@ -518,6 +539,12 @@ export async function runDisputeAgent(params: {
         }`,
         latencyMs: Date.now() - recallStart,
       });
+      onProgress?.({
+        stage: "recall",
+        status: "done",
+        message: "Hindsight recall returned a warning; continuing with available context",
+        latencyMs: Date.now() - recallStart,
+      });
     }
   } else {
     traces.push({
@@ -527,6 +554,12 @@ export async function runDisputeAgent(params: {
       queryOrSummary:
         "Memory OFF — Running stateless LLM baseline (0 memories recalled)",
       hitCount: 0,
+    });
+    onProgress?.({
+      stage: "recall",
+      status: "done",
+      message: "Skipped (Memory OFF — stateless baseline)",
+      latencyMs: 0,
     });
   }
 
@@ -608,22 +641,50 @@ ${visibleEvidence
 RECALLED HINDSIGHT MEMORIES:
 ${memoryBlock}`;
 
+  onProgress?.({
+    stage: "strategy",
+    status: "running",
+    message: "Generating cost-constrained representment packet via Groq...",
+  });
+  const strategyStart = Date.now();
   const { parsed, modelUsed } = await callGroqWithFallback(
     systemPrompt,
     userPrompt,
     allowedKeys
   );
+  onProgress?.({
+    stage: "strategy",
+    status: "done",
+    message: `${modelUsed} selected ${parsed.selectedEvidence.length} artifacts`,
+    latencyMs: Date.now() - strategyStart,
+  });
 
   // 3. DETERMINISTIC BANK ADJUDICATION
+  onProgress?.({
+    stage: "adjudicate",
+    status: "running",
+    message: `Evaluating packet against ${dispute.bank} ${dispute.reasonCode} rules...`,
+  });
   const adjudication = evaluateDispute(
     dispute,
     parsed.selectedEvidence,
     chaseQ4PolicyShift
   );
+  onProgress?.({
+    stage: "adjudicate",
+    status: "done",
+    message: `Verdict: ${adjudication.verdict} (${adjudication.amountDelta >= 0 ? "+" : "-"}$${Math.abs(adjudication.amountDelta).toLocaleString()}, pull cost $${adjudication.evidenceCostUsd})`,
+    latencyMs: 1,
+  });
 
   // 4. RETAIN ANONYMIZED ISSUER OUTCOME INTO SHARED ISSUER BANK (zero PII)
   //    and any confirmed repeat-fraud entity link into PRIVATE MERCHANT BANK
   if (!skipRetain) {
+    onProgress?.({
+      stage: "retain",
+      status: "running",
+      message: `Retaining anonymized ${dispute.bank} verdict into ${issuerBankId}...`,
+    });
     const retainStart = Date.now();
     const nowIso = new Date().toISOString();
     const eventTimestamp = dispute.orderDate
@@ -670,16 +731,23 @@ ${memoryBlock}`;
 
       await Promise.all(retainPromises);
 
+      const retainLatency = Date.now() - retainStart;
       traces.push({
         id: `trace_retain_${Date.now()}`,
         timestamp: nowIso,
         operation: "RETAIN",
         queryOrSummary:
           adjudication.verdict === "LOST"
-            ? `Retained anonymized ${dispute.bank} ${dispute.reasonCode} denial into ${issuerBankId} (${Date.now() - retainStart}ms)`
+            ? `Retained anonymized ${dispute.bank} ${dispute.reasonCode} denial into ${issuerBankId} (${retainLatency}ms)`
             : `Retained ${dispute.bank} ${dispute.reasonCode} win into ${issuerBankId} (+$${dispute.amount})`,
-        latencyMs: Date.now() - retainStart,
+        latencyMs: retainLatency,
         details: rawBankOutcome,
+      });
+      onProgress?.({
+        stage: "retain",
+        status: "done",
+        message: `Retained to ${issuerBankId}`,
+        latencyMs: retainLatency,
       });
     } catch (err) {
       traces.push({
@@ -689,6 +757,12 @@ ${memoryBlock}`;
         queryOrSummary: `Hindsight retain error: ${
           err instanceof Error ? err.message : String(err)
         }`,
+        latencyMs: Date.now() - retainStart,
+      });
+      onProgress?.({
+        stage: "retain",
+        status: "done",
+        message: "Retain encountered a warning",
         latencyMs: Date.now() - retainStart,
       });
     }
