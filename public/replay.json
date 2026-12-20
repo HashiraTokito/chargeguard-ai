@@ -1,754 +1,744 @@
 {
-    "traces":  [
-                   {
-                       "id":  "trace_reflect_1797519668071",
-                       "timestamp":  "2026-12-17T15:01:08.071Z",
-                       "operation":  "REFLECT",
-                       "queryOrSummary":  "Synthesized evolving Issuer Playbook via hindsight.reflect()",
-                       "latencyMs":  6469,
-                       "details":  "### Issuer Evidence Playbook\n\nThis playbook outlines required evidence artifacts based on recent dispute outcomes. Please note that evidence requirements for high-value transactions have recently tightened.\n\n#### Chase\n**Reason Code: 10.4 (Visa)**\n*   **Standard Policy (Orders â¤ $1,000):** Requires **Delivery Receipt**, **AVS Billing Match**, and **IP \u0026 Session Log**.\n*   **High-Value Policy (Orders \u003e $1,000):** Supersedes previous standard requirements. Mandatory artifacts for these disputes are **AVS Billing Match**, **IP \u0026 Session Log**, **3DS Auth Token**, and **Signed Carrier POD**. Failure to provide all four simultaneously results in automatic rejection.\n*   **Recent Performance:**\n    *   *Lost (2026-12-03, $1,450):* Declined for missing AVS, IP, and Session logs under standard policy.\n    *   *Lost (2026-12-14, $1,600):* Declined by High-Value Dispute Desk for missing 3DS Auth Token and Signed Carrier POD.\n    *   *Won (2026-12-08, $2,100):* Won under standard evidence submission before high-value policy enforcement.\n    *   *Won (2026-12-16, $1,850):* Successfully defended by providing the full four-part evidence set.\n\n#### American Express\n**Reason Code: C08**\n*   **Policy:** Focuses on **Repeat-Dispute Verification**. Required documentation includes an **Order Invoice**, **Delivery Receipt**, and a **Cross-Dispute Fraud Link** referencing previous occurrences.\n*   **Recent Performance:**\n    *   *Won (2026-12-12, $890):* Successfully defended using the standard artifact set.\n\n#### Identified Friendly-Fraud Indicators\nThe following entities are associated with confirmed friendly-fraud outcomes and should be flagged in fraud prevention systems:\n*   **Shipping Address:** Apt 4B, 812 Pine St, Austin, TX 78701\n*   **Device Fingerprint:** dev_991a_ios\n*   **IP Address:** 172.58.114.22\n*   **Associated Identity:** r.verma.old@gmail.com"
-                   },
-                   {
-                       "id":  "trace_recall_1797519647705",
-                       "timestamp":  "2026-12-17T15:00:47.705Z",
-                       "operation":  "RECALL",
-                       "queryOrSummary":  "Recalled 18 memories for Chase 10.4 + entity fingerprint",
-                       "hitCount":  18,
-                       "latencyMs":  1817,
-                       "details":  "â¢ Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
-                   },
-                   {
-                       "id":  "trace_retain_1797519660151",
-                       "timestamp":  "2026-12-17T15:00:56.451Z",
-                       "operation":  "RETAIN",
-                       "queryOrSummary":  "Retained Chase 10.4 win notice (+$1850)",
-                       "latencyMs":  3700,
-                       "details":  "Issuer Verdict Notice (2026-12-16): Dispute dp_005 ($1850) with Chase under Reason Code 10.4. Merchant submitted AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD (pull cost $115). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000). All 4 required evidence checks passed (evidence pull cost: $115).\""
-                   },
-                   {
-                       "id":  "trace_recall_1797519627601",
-                       "timestamp":  "2026-12-17T15:00:27.601Z",
-                       "operation":  "RECALL",
-                       "queryOrSummary":  "Recalled 14 memories for Chase 10.4 + entity fingerprint",
-                       "hitCount":  14,
-                       "latencyMs":  1517,
-                       "details":  "â¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25."
-                   },
-                   {
-                       "id":  "trace_retain_1797519645847",
-                       "timestamp":  "2026-12-17T15:00:41.997Z",
-                       "operation":  "RETAIN",
-                       "queryOrSummary":  "Retained raw Chase 10.4 denial notice (3850ms)",
-                       "latencyMs":  3850,
-                       "details":  "Issuer Verdict Notice (2026-12-14): Dispute dp_004 ($1600) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt, AVS Billing Match, IP \u0026 Session Log (pull cost $35). Verdict: LOST. Issuer response: \"Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.\""
-                   },
-                   {
-                       "id":  "trace_recall_1797519620771",
-                       "timestamp":  "2026-12-17T15:00:20.771Z",
-                       "operation":  "RECALL",
-                       "queryOrSummary":  "Recalled 10 memories for Amex C08 + entity fingerprint",
-                       "hitCount":  10,
-                       "latencyMs":  1189,
-                       "details":  "â¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed."
-                   },
-                   {
-                       "id":  "trace_retain_1797519626041",
-                       "timestamp":  "2026-12-17T15:00:22.987Z",
-                       "operation":  "RETAIN",
-                       "queryOrSummary":  "Retained Amex C08 win notice (+$890)",
-                       "latencyMs":  3054,
-                       "details":  "Issuer Verdict Notice (2026-12-12): Dispute dp_003 ($890) with Amex under Reason Code C08. Merchant submitted Order Invoice, Delivery Receipt, Cross-Dispute Fraud Link (pull cost $0). Verdict: WON. Issuer response: \"Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).\""
-                   },
-                   {
-                       "id":  "trace_recall_1797519615472",
-                       "timestamp":  "2026-12-17T15:00:15.472Z",
-                       "operation":  "RECALL",
-                       "queryOrSummary":  "Recalled 6 memories for Chase 10.4 + entity fingerprint",
-                       "hitCount":  6,
-                       "latencyMs":  1842,
-                       "details":  "â¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
-                   },
-                   {
-                       "id":  "trace_retain_1797519619540",
-                       "timestamp":  "2026-12-17T15:00:16.919Z",
-                       "operation":  "RETAIN",
-                       "queryOrSummary":  "Retained Chase 10.4 win notice (+$2100)",
-                       "latencyMs":  2621,
-                       "details":  "Issuer Verdict Notice (2026-12-08): Dispute dp_002 ($2100) with Chase under Reason Code 10.4. Merchant submitted Delivery Receipt, AVS Billing Match, IP \u0026 Session Log, Order Invoice (pull cost $35). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).\""
-                   },
-                   {
-                       "id":  "trace_skip_1797519609433",
-                       "timestamp":  "2026-12-17T15:00:09.433Z",
-                       "operation":  "RECALL_SKIPPED",
-                       "queryOrSummary":  "Memory OFF â Running stateless LLM baseline (0 memories recalled)",
-                       "hitCount":  0
-                   },
-                   {
-                       "id":  "trace_retain_1797519613597",
-                       "timestamp":  "2026-12-17T15:00:10.794Z",
-                       "operation":  "RETAIN",
-                       "queryOrSummary":  "Retained raw Chase 10.4 denial notice (2803ms)",
-                       "latencyMs":  2803,
-                       "details":  "Issuer Verdict Notice (2026-12-03): Dispute dp_001 ($1450) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt (pull cost $0). Verdict: LOST. Issuer response: \"Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP \u0026 Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP \u0026 Session Log.\""
-                   },
-                   {
-                       "id":  "trace_seed_1797519609400",
-                       "timestamp":  "2026-12-17T15:00:09.400Z",
-                       "operation":  "SEED",
-                       "queryOrSummary":  "Seeded 3-week-old closed dispute (dp_hist_091 â Amex C08, Apt 4B / dev_991a_ios)",
-                       "latencyMs":  5704,
-                       "details":  "Closed dispute record (2026-11-25): Dispute dp_hist_091 with Amex (Reason Code C08 â Goods/Services Not Received) for $740. Cardholder email was r.verma.old@gmail.com, shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, IP 172.58.114.22. Outcome: WON as confirmed friendly fraud after carrier logs and device telemetry proved active use post-delivery."
-                   }
-               ],
-    "playbookText":  "### Issuer Evidence Playbook\n\nThis playbook outlines required evidence artifacts based on recent dispute outcomes. Please note that evidence requirements for high-value transactions have recently tightened.\n\n#### Chase\n**Reason Code: 10.4 (Visa)**\n*   **Standard Policy (Orders â¤ $1,000):** Requires **Delivery Receipt**, **AVS Billing Match**, and **IP \u0026 Session Log**.\n*   **High-Value Policy (Orders \u003e $1,000):** Supersedes previous standard requirements. Mandatory artifacts for these disputes are **AVS Billing Match**, **IP \u0026 Session Log**, **3DS Auth Token**, and **Signed Carrier POD**. Failure to provide all four simultaneously results in automatic rejection.\n*   **Recent Performance:**\n    *   *Lost (2026-12-03, $1,450):* Declined for missing AVS, IP, and Session logs under standard policy.\n    *   *Lost (2026-12-14, $1,600):* Declined by High-Value Dispute Desk for missing 3DS Auth Token and Signed Carrier POD.\n    *   *Won (2026-12-08, $2,100):* Won under standard evidence submission before high-value policy enforcement.\n    *   *Won (2026-12-16, $1,850):* Successfully defended by providing the full four-part evidence set.\n\n#### American Express\n**Reason Code: C08**\n*   **Policy:** Focuses on **Repeat-Dispute Verification**. Required documentation includes an **Order Invoice**, **Delivery Receipt**, and a **Cross-Dispute Fraud Link** referencing previous occurrences.\n*   **Recent Performance:**\n    *   *Won (2026-12-12, $890):* Successfully defended using the standard artifact set.\n\n#### Identified Friendly-Fraud Indicators\nThe following entities are associated with confirmed friendly-fraud outcomes and should be flagged in fraud prevention systems:\n*   **Shipping Address:** Apt 4B, 812 Pine St, Austin, TX 78701\n*   **Device Fingerprint:** dev_991a_ios\n*   **IP Address:** 172.58.114.22\n*   **Associated Identity:** r.verma.old@gmail.com",
-    "resultsByDispute":  {
-                             "dp_004":  {
-                                            "disputeId":  "dp_004",
-                                            "bankId":  "blockb4-run2-1797519603647",
-                                            "memoryEnabled":  true,
-                                            "chaseQ4PolicyShift":  true,
-                                            "modelUsed":  "openai/gpt-oss-120b",
-                                            "selectedEvidence":  [
-                                                                     "order_invoice",
-                                                                     "delivery_receipt",
-                                                                     "avs_match",
-                                                                     "ip_login_log"
-                                                                 ],
-                                            "rebuttalSummary":  "Chaseâs latest policy for Visa 10.4 mandates Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log; we include all three plus the free Order Invoice to maximize win probability. Paid AVS and IP logs are justified by prior wins when these were provided, outweighing their modest fees.",
-                                            "citedMemories":  [
-                                                                  {
-                                                                      "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.",
-                                                                      "status":  "ACTIVE",
-                                                                      "reason":  "Newest issuer notice specifying exact required artifacts."
-                                                                  },
-                                                                  {
-                                                                      "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost because AVS, IP, and Session Log were not provided.",
-                                                                      "status":  "SUPERSEDED",
-                                                                      "reason":  "Older loss case overridden by current issuer policy requiring those artifacts."
-                                                                  }
-                                                              ],
-                                            "fraudAlert":  false,
-                                            "recalledMemories":  [
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.",
-                                                                         "type":  "observation"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-08T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant incurred a $35 cost to pull evidence for the dispute dp_002.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-08T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Amex C08",
-                                                                         "occurredAt":  "2026-12-12T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Amex C08",
-                                                                         "occurredAt":  "2026-12-12T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     }
-                                                                 ],
-                                            "adjudication":  {
-                                                                 "verdict":  "LOST",
-                                                                 "amountDelta":  -1600,
-                                                                 "evidenceCostUsd":  35,
-                                                                 "netDelta":  -1635,
-                                                                 "bankReason":  "Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.",
-                                                                 "missingEvidence":  [
-                                                                                         "three_ds_token",
-                                                                                         "signed_carrier_pod"
-                                                                                     ],
-                                                                 "checkedRules":  [
-                                                                                      {
-                                                                                          "evidenceKey":  "avs_match",
-                                                                                          "ruleLabel":  "AVS Billing Match",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "ip_login_log",
-                                                                                          "ruleLabel":  "IP \u0026 Session Log",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "three_ds_token",
-                                                                                          "ruleLabel":  "3DS Auth Token",
-                                                                                          "passed":  false
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "signed_carrier_pod",
-                                                                                          "ruleLabel":  "Signed Carrier POD",
-                                                                                          "passed":  false
-                                                                                      }
-                                                                                  ],
-                                                                 "policyVersion":  "Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000)",
-                                                                 "isPolicyShiftRejection":  true
-                                                             },
-                                            "traces":  [
-                                                           {
-                                                               "id":  "trace_recall_1797519627601",
-                                                               "timestamp":  "2026-12-17T15:00:27.601Z",
-                                                               "operation":  "RECALL",
-                                                               "queryOrSummary":  "Recalled 14 memories for Chase 10.4 + entity fingerprint",
-                                                               "hitCount":  14,
-                                                               "latencyMs":  1517,
-                                                               "details":  "â¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25."
-                                                           },
-                                                           {
-                                                               "id":  "trace_retain_1797519645847",
-                                                               "timestamp":  "2026-12-17T15:00:41.997Z",
-                                                               "operation":  "RETAIN",
-                                                               "queryOrSummary":  "Retained raw Chase 10.4 denial notice (3850ms)",
-                                                               "latencyMs":  3850,
-                                                               "details":  "Issuer Verdict Notice (2026-12-14): Dispute dp_004 ($1600) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt, AVS Billing Match, IP \u0026 Session Log (pull cost $35). Verdict: LOST. Issuer response: \"Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.\""
-                                                           }
-                                                       ]
-                                        },
-                             "dp_003":  {
-                                            "disputeId":  "dp_003",
-                                            "bankId":  "blockb4-run2-1797519603647",
-                                            "memoryEnabled":  true,
-                                            "chaseQ4PolicyShift":  false,
-                                            "modelUsed":  "openai/gpt-oss-120b",
-                                            "selectedEvidence":  [
-                                                                     "order_invoice",
-                                                                     "delivery_receipt",
-                                                                     "prior_fraud_link"
-                                                                 ],
-                                            "rebuttalSummary":  "We provide the instant order invoice and delivery receipt confirming USPS delivery to the exact address, plus a fraud link showing this address/device was previously involved in a confirmed friendlyâfraud case with Amex. The strategy leverages free artifacts to meet Amexâs C08 requirements while flagging repeat fraud risk, avoiding any paid pulls.",
-                                            "citedMemories":  [
-                                                                  {
-                                                                      "text":  "Amex dispute dp_hist_091 won due to confirmed friendly fraud; carrier logs and device telemetry proved active use of goods postâdelivery.",
-                                                                      "status":  "ACTIVE",
-                                                                      "reason":  "Shows repeat friendlyâfraud pattern for this customer, justifying fraud alert"
-                                                                  },
-                                                                  {
-                                                                      "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
-                                                                      "status":  "SUPERSEDED",
-                                                                      "reason":  "Duplicate of Memory 5; superseded by the more detailed friendlyâfraud win record"
-                                                                  }
-                                                              ],
-                                            "fraudAlert":  true,
-                                            "fraudAlertReason":  "Repeat friendlyâfraud detected for same address and device fingerprint",
-                                            "recalledMemories":  [
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.",
-                                                                         "type":  "observation"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00+00:00"
-                                                                     }
-                                                                 ],
-                                            "adjudication":  {
-                                                                 "verdict":  "WON",
-                                                                 "amountDelta":  890,
-                                                                 "evidenceCostUsd":  0,
-                                                                 "netDelta":  890,
-                                                                 "bankReason":  "Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).",
-                                                                 "missingEvidence":  [
-
-                                                                                     ],
-                                                                 "checkedRules":  [
-                                                                                      {
-                                                                                          "evidenceKey":  "delivery_receipt",
-                                                                                          "ruleLabel":  "Delivery Receipt",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "prior_fraud_link",
-                                                                                          "ruleLabel":  "Cross-Dispute Fraud Link",
-                                                                                          "passed":  true
-                                                                                      }
-                                                                                  ],
-                                                                 "policyVersion":  "Amex C08 Repeat-Dispute Verification",
-                                                                 "isPolicyShiftRejection":  false
-                                                             },
-                                            "traces":  [
-                                                           {
-                                                               "id":  "trace_recall_1797519620771",
-                                                               "timestamp":  "2026-12-17T15:00:20.771Z",
-                                                               "operation":  "RECALL",
-                                                               "queryOrSummary":  "Recalled 10 memories for Amex C08 + entity fingerprint",
-                                                               "hitCount":  10,
-                                                               "latencyMs":  1189,
-                                                               "details":  "â¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed."
-                                                           },
-                                                           {
-                                                               "id":  "trace_retain_1797519626041",
-                                                               "timestamp":  "2026-12-17T15:00:22.987Z",
-                                                               "operation":  "RETAIN",
-                                                               "queryOrSummary":  "Retained Amex C08 win notice (+$890)",
-                                                               "latencyMs":  3054,
-                                                               "details":  "Issuer Verdict Notice (2026-12-12): Dispute dp_003 ($890) with Amex under Reason Code C08. Merchant submitted Order Invoice, Delivery Receipt, Cross-Dispute Fraud Link (pull cost $0). Verdict: WON. Issuer response: \"Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).\""
-                                                           }
-                                                       ]
-                                        },
-                             "dp_001":  {
-                                            "disputeId":  "dp_001",
-                                            "bankId":  "blockb4-run2-1797519603647",
-                                            "memoryEnabled":  false,
-                                            "chaseQ4PolicyShift":  false,
-                                            "modelUsed":  "openai/gpt-oss-120b",
-                                            "selectedEvidence":  [
-                                                                     "order_invoice",
-                                                                     "delivery_receipt"
-                                                                 ],
-                                            "rebuttalSummary":  "We rely on the free order invoice and delivery receipt to prove the transaction was legitimate and the goods were received, avoiding any paid pulls since there is no prior issuer guidance. This lowâcost approach meets Visa 10.4 requirements while preserving net recovery.",
-                                            "citedMemories":  [
-
-                                                              ],
-                                            "fraudAlert":  false,
-                                            "recalledMemories":  [
-
-                                                                 ],
-                                            "adjudication":  {
-                                                                 "verdict":  "LOST",
-                                                                 "amountDelta":  -1450,
-                                                                 "evidenceCostUsd":  0,
-                                                                 "netDelta":  -1450,
-                                                                 "bankReason":  "Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP \u0026 Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP \u0026 Session Log.",
-                                                                 "missingEvidence":  [
-                                                                                         "avs_match",
-                                                                                         "ip_login_log"
-                                                                                     ],
-                                                                 "checkedRules":  [
-                                                                                      {
-                                                                                          "evidenceKey":  "delivery_receipt",
-                                                                                          "ruleLabel":  "Delivery Receipt",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "avs_match",
-                                                                                          "ruleLabel":  "AVS Billing Match",
-                                                                                          "passed":  false
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "ip_login_log",
-                                                                                          "ruleLabel":  "IP \u0026 Session Log",
-                                                                                          "passed":  false
-                                                                                      }
-                                                                                  ],
-                                                                 "policyVersion":  "Chase Visa 10.4 Standard Policy",
-                                                                 "isPolicyShiftRejection":  false
-                                                             },
-                                            "traces":  [
-                                                           {
-                                                               "id":  "trace_skip_1797519609433",
-                                                               "timestamp":  "2026-12-17T15:00:09.433Z",
-                                                               "operation":  "RECALL_SKIPPED",
-                                                               "queryOrSummary":  "Memory OFF â Running stateless LLM baseline (0 memories recalled)",
-                                                               "hitCount":  0
-                                                           },
-                                                           {
-                                                               "id":  "trace_retain_1797519613597",
-                                                               "timestamp":  "2026-12-17T15:00:10.794Z",
-                                                               "operation":  "RETAIN",
-                                                               "queryOrSummary":  "Retained raw Chase 10.4 denial notice (2803ms)",
-                                                               "latencyMs":  2803,
-                                                               "details":  "Issuer Verdict Notice (2026-12-03): Dispute dp_001 ($1450) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt (pull cost $0). Verdict: LOST. Issuer response: \"Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP \u0026 Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP \u0026 Session Log.\""
-                                                           }
-                                                       ]
-                                        },
-                             "dp_005":  {
-                                            "disputeId":  "dp_005",
-                                            "bankId":  "blockb4-run2-1797519603647",
-                                            "memoryEnabled":  true,
-                                            "chaseQ4PolicyShift":  true,
-                                            "modelUsed":  "openai/gpt-oss-120b",
-                                            "selectedEvidence":  [
-                                                                     "avs_match",
-                                                                     "ip_login_log",
-                                                                     "three_ds_token",
-                                                                     "signed_carrier_pod"
-                                                                 ],
-                                            "rebuttalSummary":  "Chaseâs highâvalue desk mandates all four paid artifacts for Visaâ¯10.4 disputes over $1,000, so we submit AVS match, IP/session log, 3âDS token, and signed POD to meet the exact requirement despite the $115 cost. No prior fraud link is detected, so no fraud alert is raised.",
-                                            "citedMemories":  [
-                                                                  {
-                                                                      "text":  "Chase HighâValue Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000.",
-                                                                      "status":  "ACTIVE",
-                                                                      "reason":  "Newest issuer policy (2026â12â14) dictates the exact required artifact set."
-                                                                  },
-                                                                  {
-                                                                      "text":  "Dispute dp_004 for $1,600 with Chase under Reason Code 10.4 was lost.",
-                                                                      "status":  "SUPERSEDED",
-                                                                      "reason":  "Older loss; superseded by newer policy requiring four artifacts."
-                                                                  },
-                                                                  {
-                                                                      "text":  "Dispute dp_001 for $1,450 with Chase under Reason Code 10.4 was lost due to missing AVS, IP, and Session Log evidence.",
-                                                                      "status":  "SUPERSEDED",
-                                                                      "reason":  "Older loss; superseded by newer policy."
-                                                                  }
-                                                              ],
-                                            "fraudAlert":  false,
-                                            "recalledMemories":  [
-                                                                     {
-                                                                         "text":  "Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-14T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.",
-                                                                         "type":  "observation"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-14T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-08T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-08T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant incurred a $35 cost to pull evidence for the dispute dp_002.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-08T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-12T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Amex C08",
-                                                                         "occurredAt":  "2026-12-12T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_003 for $890 with Amex under reason code C08.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-12-12T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Amex C08",
-                                                                         "occurredAt":  "2026-12-12T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     }
-                                                                 ],
-                                            "adjudication":  {
-                                                                 "verdict":  "WON",
-                                                                 "amountDelta":  1850,
-                                                                 "evidenceCostUsd":  115,
-                                                                 "netDelta":  1735,
-                                                                 "bankReason":  "Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000). All 4 required evidence checks passed (evidence pull cost: $115).",
-                                                                 "missingEvidence":  [
-
-                                                                                     ],
-                                                                 "checkedRules":  [
-                                                                                      {
-                                                                                          "evidenceKey":  "avs_match",
-                                                                                          "ruleLabel":  "AVS Billing Match",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "ip_login_log",
-                                                                                          "ruleLabel":  "IP \u0026 Session Log",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "three_ds_token",
-                                                                                          "ruleLabel":  "3DS Auth Token",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "signed_carrier_pod",
-                                                                                          "ruleLabel":  "Signed Carrier POD",
-                                                                                          "passed":  true
-                                                                                      }
-                                                                                  ],
-                                                                 "policyVersion":  "Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000)",
-                                                                 "isPolicyShiftRejection":  false
-                                                             },
-                                            "traces":  [
-                                                           {
-                                                               "id":  "trace_recall_1797519647705",
-                                                               "timestamp":  "2026-12-17T15:00:47.705Z",
-                                                               "operation":  "RECALL",
-                                                               "queryOrSummary":  "Recalled 18 memories for Chase 10.4 + entity fingerprint",
-                                                               "hitCount":  18,
-                                                               "latencyMs":  1817,
-                                                               "details":  "â¢ Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.\nâ¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\nâ¢ Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\nâ¢ Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\nâ¢ Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
-                                                           },
-                                                           {
-                                                               "id":  "trace_retain_1797519660151",
-                                                               "timestamp":  "2026-12-17T15:00:56.451Z",
-                                                               "operation":  "RETAIN",
-                                                               "queryOrSummary":  "Retained Chase 10.4 win notice (+$1850)",
-                                                               "latencyMs":  3700,
-                                                               "details":  "Issuer Verdict Notice (2026-12-16): Dispute dp_005 ($1850) with Chase under Reason Code 10.4. Merchant submitted AVS Billing Match, IP \u0026 Session Log, 3DS Auth Token, Signed Carrier POD (pull cost $115). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders \u003e $1,000). All 4 required evidence checks passed (evidence pull cost: $115).\""
-                                                           }
-                                                       ]
-                                        },
-                             "dp_002":  {
-                                            "disputeId":  "dp_002",
-                                            "bankId":  "blockb4-run2-1797519603647",
-                                            "memoryEnabled":  true,
-                                            "chaseQ4PolicyShift":  false,
-                                            "modelUsed":  "openai/gpt-oss-120b",
-                                            "selectedEvidence":  [
-                                                                     "delivery_receipt",
-                                                                     "avs_match",
-                                                                     "ip_login_log",
-                                                                     "order_invoice"
-                                                                 ],
-                                            "rebuttalSummary":  "We submit the required Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log per Chaseâs latest policy, adding the free Order Invoice to fill the fourth slot. This meets the issuerâs mandatory evidence set, avoiding extra paid pulls while presenting a strong, costâeffective rebuttal.",
-                                            "citedMemories":  [
-                                                                  {
-                                                                      "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal.",
-                                                                      "status":  "ACTIVE",
-                                                                      "reason":  "Newest issuer notice defines mandatory artifacts."
-                                                                  },
-                                                                  {
-                                                                      "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
-                                                                      "status":  "SUPERSEDED",
-                                                                      "reason":  "Older case; superseded by newer Chase policy (Memory 6)."
-                                                                  }
-                                                              ],
-                                            "fraudAlert":  false,
-                                            "recalledMemories":  [
-                                                                     {
-                                                                         "text":  "Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
-                                                                         "type":  "world",
-                                                                         "context":  "Raw issuer adjudication notice for Chase 10.4",
-                                                                         "occurredAt":  "2026-12-03T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00.010000+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
-                                                                         "type":  "observation",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     },
-                                                                     {
-                                                                         "text":  "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
-                                                                         "type":  "world",
-                                                                         "context":  "Historical closed dispute record",
-                                                                         "occurredAt":  "2026-11-25T00:00:00+00:00"
-                                                                     }
-                                                                 ],
-                                            "adjudication":  {
-                                                                 "verdict":  "WON",
-                                                                 "amountDelta":  2100,
-                                                                 "evidenceCostUsd":  35,
-                                                                 "netDelta":  2065,
-                                                                 "bankReason":  "Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).",
-                                                                 "missingEvidence":  [
-
-                                                                                     ],
-                                                                 "checkedRules":  [
-                                                                                      {
-                                                                                          "evidenceKey":  "delivery_receipt",
-                                                                                          "ruleLabel":  "Delivery Receipt",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "avs_match",
-                                                                                          "ruleLabel":  "AVS Billing Match",
-                                                                                          "passed":  true
-                                                                                      },
-                                                                                      {
-                                                                                          "evidenceKey":  "ip_login_log",
-                                                                                          "ruleLabel":  "IP \u0026 Session Log",
-                                                                                          "passed":  true
-                                                                                      }
-                                                                                  ],
-                                                                 "policyVersion":  "Chase Visa 10.4 Standard Policy",
-                                                                 "isPolicyShiftRejection":  false
-                                                             },
-                                            "traces":  [
-                                                           {
-                                                               "id":  "trace_recall_1797519615472",
-                                                               "timestamp":  "2026-12-17T15:00:15.472Z",
-                                                               "operation":  "RECALL",
-                                                               "queryOrSummary":  "Recalled 6 memories for Chase 10.4 + entity fingerprint",
-                                                               "hitCount":  6,
-                                                               "latencyMs":  1842,
-                                                               "details":  "â¢ Chase requires Delivery Receipt, AVS Billing Match, and IP \u0026 Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\nâ¢ Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\nâ¢ The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\nâ¢ Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
-                                                           },
-                                                           {
-                                                               "id":  "trace_retain_1797519619540",
-                                                               "timestamp":  "2026-12-17T15:00:16.919Z",
-                                                               "operation":  "RETAIN",
-                                                               "queryOrSummary":  "Retained Chase 10.4 win notice (+$2100)",
-                                                               "latencyMs":  2621,
-                                                               "details":  "Issuer Verdict Notice (2026-12-08): Dispute dp_002 ($2100) with Chase under Reason Code 10.4. Merchant submitted Delivery Receipt, AVS Billing Match, IP \u0026 Session Log, Order Invoice (pull cost $35). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).\""
-                                                           }
-                                                       ]
-                                        }
-                         },
-    "recordedAt":  "2026-12-17T20:31:08.0864977+05:30",
-    "bankId":  "blockb4-run2-1797519603647"
+  "traces": [
+    {
+      "id": "trace_reflect_1797519668071",
+      "timestamp": "2026-12-17T15:01:08.071Z",
+      "operation": "REFLECT",
+      "queryOrSummary": "Synthesized evolving Issuer Playbook via hindsight.reflect()",
+      "latencyMs": 6469,
+      "details": "### Issuer Evidence Playbook\n\nThis playbook outlines required evidence artifacts based on recent dispute outcomes. Please note that evidence requirements for high-value transactions have recently tightened.\n\n#### Chase\n**Reason Code: 10.4 (Visa)**\n*   **Standard Policy (Orders â¤ $1,000):** Requires **Delivery Receipt**, **AVS Billing Match**, and **IP & Session Log**.\n*   **High-Value Policy (Orders > $1,000):** Supersedes previous standard requirements. Mandatory artifacts for these disputes are **AVS Billing Match**, **IP & Session Log**, **3DS Auth Token**, and **Signed Carrier POD**. Failure to provide all four simultaneously results in automatic rejection.\n*   **Recent Performance:**\n    *   *Lost (2026-12-03, $1,450):* Declined for missing AVS, IP, and Session logs under standard policy.\n    *   *Lost (2026-12-14, $1,600):* Declined by High-Value Dispute Desk for missing 3DS Auth Token and Signed Carrier POD.\n    *   *Won (2026-12-08, $2,100):* Won under standard evidence submission before high-value policy enforcement.\n    *   *Won (2026-12-16, $1,850):* Successfully defended by providing the full four-part evidence set.\n\n#### American Express\n**Reason Code: C08**\n*   **Policy:** Focuses on **Repeat-Dispute Verification**. Required documentation includes an **Order Invoice**, **Delivery Receipt**, and a **Cross-Dispute Fraud Link** referencing previous occurrences.\n*   **Recent Performance:**\n    *   *Won (2026-12-12, $890):* Successfully defended using the standard artifact set.\n\n#### Identified Friendly-Fraud Indicators\nThe following entities are associated with confirmed friendly-fraud outcomes and should be flagged in fraud prevention systems:\n*   **Shipping Address:** Apt 4B, 812 Pine St, Austin, TX 78701\n*   **Device Fingerprint:** dev_991a_ios\n*   **IP Address:** 172.58.114.22\n*   **Associated Identity:** r.verma.old@gmail.com"
+    },
+    {
+      "id": "trace_recall_1797519647705",
+      "timestamp": "2026-12-17T15:00:47.705Z",
+      "operation": "RECALL",
+      "queryOrSummary": "Recalled 18 memories for Chase 10.4 + entity fingerprint",
+      "hitCount": 18,
+      "latencyMs": 1817,
+      "details": "• Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\n• Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
+    },
+    {
+      "id": "trace_retain_1797519660151",
+      "timestamp": "2026-12-17T15:00:56.451Z",
+      "operation": "RETAIN",
+      "queryOrSummary": "Retained Chase 10.4 win notice (+$1850)",
+      "latencyMs": 3700,
+      "details": "Issuer Verdict Notice (2026-12-16): Dispute dp_005 ($1850) with Chase under Reason Code 10.4. Merchant submitted AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD (pull cost $115). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders > $1,000). All 4 required evidence checks passed (evidence pull cost: $115).\""
+    },
+    {
+      "id": "trace_recall_1797519627601",
+      "timestamp": "2026-12-17T15:00:27.601Z",
+      "operation": "RECALL",
+      "queryOrSummary": "Recalled 14 memories for Chase 10.4 + entity fingerprint",
+      "hitCount": 14,
+      "latencyMs": 1517,
+      "details": "• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\n• Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25."
+    },
+    {
+      "id": "trace_retain_1797519645847",
+      "timestamp": "2026-12-17T15:00:41.997Z",
+      "operation": "RETAIN",
+      "queryOrSummary": "Retained raw Chase 10.4 denial notice (3850ms)",
+      "latencyMs": 3850,
+      "details": "Issuer Verdict Notice (2026-12-14): Dispute dp_004 ($1600) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt, AVS Billing Match, IP & Session Log (pull cost $35). Verdict: LOST. Issuer response: \"Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders > $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.\""
+    },
+    {
+      "id": "trace_recall_1797519620771",
+      "timestamp": "2026-12-17T15:00:20.771Z",
+      "operation": "RECALL",
+      "queryOrSummary": "Recalled 10 memories for Amex C08 + entity fingerprint",
+      "hitCount": 10,
+      "latencyMs": 1189,
+      "details": "• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed."
+    },
+    {
+      "id": "trace_retain_1797519626041",
+      "timestamp": "2026-12-17T15:00:22.987Z",
+      "operation": "RETAIN",
+      "queryOrSummary": "Retained Amex C08 win notice (+$890)",
+      "latencyMs": 3054,
+      "details": "Issuer Verdict Notice (2026-12-12): Dispute dp_003 ($890) with Amex under Reason Code C08. Merchant submitted Order Invoice, Delivery Receipt, Cross-Dispute Fraud Link (pull cost $0). Verdict: WON. Issuer response: \"Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).\""
+    },
+    {
+      "id": "trace_recall_1797519615472",
+      "timestamp": "2026-12-17T15:00:15.472Z",
+      "operation": "RECALL",
+      "queryOrSummary": "Recalled 6 memories for Chase 10.4 + entity fingerprint",
+      "hitCount": 6,
+      "latencyMs": 1842,
+      "details": "• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
+    },
+    {
+      "id": "trace_retain_1797519619540",
+      "timestamp": "2026-12-17T15:00:16.919Z",
+      "operation": "RETAIN",
+      "queryOrSummary": "Retained Chase 10.4 win notice (+$2100)",
+      "latencyMs": 2621,
+      "details": "Issuer Verdict Notice (2026-12-08): Dispute dp_002 ($2100) with Chase under Reason Code 10.4. Merchant submitted Delivery Receipt, AVS Billing Match, IP & Session Log, Order Invoice (pull cost $35). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).\""
+    },
+    {
+      "id": "trace_skip_1797519609433",
+      "timestamp": "2026-12-17T15:00:09.433Z",
+      "operation": "RECALL_SKIPPED",
+      "queryOrSummary": "Memory OFF — Running stateless LLM baseline (0 memories recalled)",
+      "hitCount": 0
+    },
+    {
+      "id": "trace_retain_1797519613597",
+      "timestamp": "2026-12-17T15:00:10.794Z",
+      "operation": "RETAIN",
+      "queryOrSummary": "Retained raw Chase 10.4 denial notice (2803ms)",
+      "latencyMs": 2803,
+      "details": "Issuer Verdict Notice (2026-12-03): Dispute dp_001 ($1450) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt (pull cost $0). Verdict: LOST. Issuer response: \"Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP & Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP & Session Log.\""
+    },
+    {
+      "id": "trace_seed_1797519609400",
+      "timestamp": "2026-12-17T15:00:09.400Z",
+      "operation": "SEED",
+      "queryOrSummary": "Seeded 3-week-old closed dispute (dp_hist_091 — Amex C08, Apt 4B / dev_991a_ios)",
+      "latencyMs": 5704,
+      "details": "Closed dispute record (2026-11-25): Dispute dp_hist_091 with Amex (Reason Code C08 — Goods/Services Not Received) for $740. Cardholder email was r.verma.old@gmail.com, shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, IP 172.58.114.22. Outcome: WON as confirmed friendly fraud after carrier logs and device telemetry proved active use post-delivery."
+    }
+  ],
+  "playbookText": "### Issuer Evidence Playbook\n\nThis playbook outlines required evidence artifacts based on recent dispute outcomes. Please note that evidence requirements for high-value transactions have recently tightened.\n\n#### Chase\n**Reason Code: 10.4 (Visa)**\n*   **Standard Policy (Orders â¤ $1,000):** Requires **Delivery Receipt**, **AVS Billing Match**, and **IP & Session Log**.\n*   **High-Value Policy (Orders > $1,000):** Supersedes previous standard requirements. Mandatory artifacts for these disputes are **AVS Billing Match**, **IP & Session Log**, **3DS Auth Token**, and **Signed Carrier POD**. Failure to provide all four simultaneously results in automatic rejection.\n*   **Recent Performance:**\n    *   *Lost (2026-12-03, $1,450):* Declined for missing AVS, IP, and Session logs under standard policy.\n    *   *Lost (2026-12-14, $1,600):* Declined by High-Value Dispute Desk for missing 3DS Auth Token and Signed Carrier POD.\n    *   *Won (2026-12-08, $2,100):* Won under standard evidence submission before high-value policy enforcement.\n    *   *Won (2026-12-16, $1,850):* Successfully defended by providing the full four-part evidence set.\n\n#### American Express\n**Reason Code: C08**\n*   **Policy:** Focuses on **Repeat-Dispute Verification**. Required documentation includes an **Order Invoice**, **Delivery Receipt**, and a **Cross-Dispute Fraud Link** referencing previous occurrences.\n*   **Recent Performance:**\n    *   *Won (2026-12-12, $890):* Successfully defended using the standard artifact set.\n\n#### Identified Friendly-Fraud Indicators\nThe following entities are associated with confirmed friendly-fraud outcomes and should be flagged in fraud prevention systems:\n*   **Shipping Address:** Apt 4B, 812 Pine St, Austin, TX 78701\n*   **Device Fingerprint:** dev_991a_ios\n*   **IP Address:** 172.58.114.22\n*   **Associated Identity:** r.verma.old@gmail.com",
+  "resultsByDispute": {
+    "dp_004": {
+      "disputeId": "dp_004",
+      "bankId": "blockb4-run2-1797519603647",
+      "memoryEnabled": true,
+      "chaseQ4PolicyShift": true,
+      "modelUsed": "openai/gpt-oss-120b",
+      "selectedEvidence": [
+        "order_invoice",
+        "delivery_receipt",
+        "avs_match",
+        "ip_login_log"
+      ],
+      "rebuttalSummary": "Chase’s latest policy for Visa 10.4 mandates Delivery Receipt, AVS Billing Match, and IP & Session Log; we include all three plus the free Order Invoice to maximize win probability. Paid AVS and IP logs are justified by prior wins when these were provided, outweighing their modest fees.",
+      "citedMemories": [
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.",
+          "status": "ACTIVE",
+          "reason": "Newest issuer notice specifying exact required artifacts."
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost because AVS, IP, and Session Log were not provided.",
+          "status": "SUPERSEDED",
+          "reason": "Older loss case overridden by current issuer policy requiring those artifacts."
+        }
+      ],
+      "fraudAlert": false,
+      "recalledMemories": [
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.",
+          "type": "observation"
+        },
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
+          "type": "observation",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.",
+          "type": "observation",
+          "occurredAt": "2026-12-08T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant incurred a $35 cost to pull evidence for the dispute dp_002.",
+          "type": "observation",
+          "occurredAt": "2026-12-08T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Amex C08",
+          "occurredAt": "2026-12-12T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Amex C08",
+          "occurredAt": "2026-12-12T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        }
+      ],
+      "adjudication": {
+        "verdict": "LOST",
+        "amountDelta": -1600,
+        "evidenceCostUsd": 35,
+        "netDelta": -1635,
+        "bankReason": "Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders > $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.",
+        "missingEvidence": [
+          "three_ds_token",
+          "signed_carrier_pod"
+        ],
+        "checkedRules": [
+          {
+            "evidenceKey": "avs_match",
+            "ruleLabel": "AVS Billing Match",
+            "passed": true
+          },
+          {
+            "evidenceKey": "ip_login_log",
+            "ruleLabel": "IP & Session Log",
+            "passed": true
+          },
+          {
+            "evidenceKey": "three_ds_token",
+            "ruleLabel": "3DS Auth Token",
+            "passed": false
+          },
+          {
+            "evidenceKey": "signed_carrier_pod",
+            "ruleLabel": "Signed Carrier POD",
+            "passed": false
+          }
+        ],
+        "policyVersion": "Chase Visa 10.4 High-Value Policy (Orders > $1,000)",
+        "isPolicyShiftRejection": true
+      },
+      "traces": [
+        {
+          "id": "trace_recall_1797519627601",
+          "timestamp": "2026-12-17T15:00:27.601Z",
+          "operation": "RECALL",
+          "queryOrSummary": "Recalled 14 memories for Chase 10.4 + entity fingerprint",
+          "hitCount": 14,
+          "latencyMs": 1517,
+          "details": "• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\n• Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25."
+        },
+        {
+          "id": "trace_retain_1797519645847",
+          "timestamp": "2026-12-17T15:00:41.997Z",
+          "operation": "RETAIN",
+          "queryOrSummary": "Retained raw Chase 10.4 denial notice (3850ms)",
+          "latencyMs": 3850,
+          "details": "Issuer Verdict Notice (2026-12-14): Dispute dp_004 ($1600) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt, AVS Billing Match, IP & Session Log (pull cost $35). Verdict: LOST. Issuer response: \"Representment declined by Chase High-Value Dispute Desk (Chase Visa 10.4 High-Value Policy (Orders > $1,000)): for Visa 10.4 disputes over $1,000, Chase mandates all four artifacts together (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) and rejected this packet for omitting 3DS Auth Token, Signed Carrier POD.\""
+        }
+      ]
+    },
+    "dp_003": {
+      "disputeId": "dp_003",
+      "bankId": "blockb4-run2-1797519603647",
+      "memoryEnabled": true,
+      "chaseQ4PolicyShift": false,
+      "modelUsed": "openai/gpt-oss-120b",
+      "selectedEvidence": [
+        "order_invoice",
+        "delivery_receipt",
+        "prior_fraud_link"
+      ],
+      "rebuttalSummary": "We provide the instant order invoice and delivery receipt confirming USPS delivery to the exact address, plus a fraud link showing this address/device was previously involved in a confirmed friendly‑fraud case with Amex. The strategy leverages free artifacts to meet Amex’s C08 requirements while flagging repeat fraud risk, avoiding any paid pulls.",
+      "citedMemories": [
+        {
+          "text": "Amex dispute dp_hist_091 won due to confirmed friendly fraud; carrier logs and device telemetry proved active use of goods post‑delivery.",
+          "status": "ACTIVE",
+          "reason": "Shows repeat friendly‑fraud pattern for this customer, justifying fraud alert"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
+          "status": "SUPERSEDED",
+          "reason": "Duplicate of Memory 5; superseded by the more detailed friendly‑fraud win record"
+        }
+      ],
+      "fraudAlert": true,
+      "fraudAlertReason": "Repeat friendly‑fraud detected for same address and device fingerprint",
+      "recalledMemories": [
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
+          "type": "observation",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4"
+        },
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.",
+          "type": "observation"
+        },
+        {
+          "text": "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00+00:00"
+        }
+      ],
+      "adjudication": {
+        "verdict": "WON",
+        "amountDelta": 890,
+        "evidenceCostUsd": 0,
+        "netDelta": 890,
+        "bankReason": "Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).",
+        "missingEvidence": [],
+        "checkedRules": [
+          {
+            "evidenceKey": "delivery_receipt",
+            "ruleLabel": "Delivery Receipt",
+            "passed": true
+          },
+          {
+            "evidenceKey": "prior_fraud_link",
+            "ruleLabel": "Cross-Dispute Fraud Link",
+            "passed": true
+          }
+        ],
+        "policyVersion": "Amex C08 Repeat-Dispute Verification",
+        "isPolicyShiftRejection": false
+      },
+      "traces": [
+        {
+          "id": "trace_recall_1797519620771",
+          "timestamp": "2026-12-17T15:00:20.771Z",
+          "operation": "RECALL",
+          "queryOrSummary": "Recalled 10 memories for Amex C08 + entity fingerprint",
+          "hitCount": 10,
+          "latencyMs": 1189,
+          "details": "• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed."
+        },
+        {
+          "id": "trace_retain_1797519626041",
+          "timestamp": "2026-12-17T15:00:22.987Z",
+          "operation": "RETAIN",
+          "queryOrSummary": "Retained Amex C08 win notice (+$890)",
+          "latencyMs": 3054,
+          "details": "Issuer Verdict Notice (2026-12-12): Dispute dp_003 ($890) with Amex under Reason Code C08. Merchant submitted Order Invoice, Delivery Receipt, Cross-Dispute Fraud Link (pull cost $0). Verdict: WON. Issuer response: \"Amex upheld merchant representment under Amex C08 Repeat-Dispute Verification. All 2 required evidence checks passed (evidence pull cost: $0).\""
+        }
+      ]
+    },
+    "dp_001": {
+      "disputeId": "dp_001",
+      "bankId": "blockb4-run2-1797519603647",
+      "memoryEnabled": false,
+      "chaseQ4PolicyShift": false,
+      "modelUsed": "openai/gpt-oss-120b",
+      "selectedEvidence": [
+        "order_invoice",
+        "delivery_receipt"
+      ],
+      "rebuttalSummary": "We rely on the free order invoice and delivery receipt to prove the transaction was legitimate and the goods were received, avoiding any paid pulls since there is no prior issuer guidance. This low‑cost approach meets Visa 10.4 requirements while preserving net recovery.",
+      "citedMemories": [],
+      "fraudAlert": false,
+      "recalledMemories": [],
+      "adjudication": {
+        "verdict": "LOST",
+        "amountDelta": -1450,
+        "evidenceCostUsd": 0,
+        "netDelta": -1450,
+        "bankReason": "Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP & Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP & Session Log.",
+        "missingEvidence": [
+          "avs_match",
+          "ip_login_log"
+        ],
+        "checkedRules": [
+          {
+            "evidenceKey": "delivery_receipt",
+            "ruleLabel": "Delivery Receipt",
+            "passed": true
+          },
+          {
+            "evidenceKey": "avs_match",
+            "ruleLabel": "AVS Billing Match",
+            "passed": false
+          },
+          {
+            "evidenceKey": "ip_login_log",
+            "ruleLabel": "IP & Session Log",
+            "passed": false
+          }
+        ],
+        "policyVersion": "Chase Visa 10.4 Standard Policy",
+        "isPolicyShiftRejection": false
+      },
+      "traces": [
+        {
+          "id": "trace_skip_1797519609433",
+          "timestamp": "2026-12-17T15:00:09.433Z",
+          "operation": "RECALL_SKIPPED",
+          "queryOrSummary": "Memory OFF — Running stateless LLM baseline (0 memories recalled)",
+          "hitCount": 0
+        },
+        {
+          "id": "trace_retain_1797519613597",
+          "timestamp": "2026-12-17T15:00:10.794Z",
+          "operation": "RETAIN",
+          "queryOrSummary": "Retained raw Chase 10.4 denial notice (2803ms)",
+          "latencyMs": 2803,
+          "details": "Issuer Verdict Notice (2026-12-03): Dispute dp_001 ($1450) with Chase under Reason Code 10.4. Merchant submitted Order Invoice, Delivery Receipt (pull cost $0). Verdict: LOST. Issuer response: \"Representment declined by Chase Dispute Resolution (Chase Visa 10.4 Standard Policy). To uphold a Chase Reason 10.4 rebuttal, the complete required evidence set is: Delivery Receipt, AVS Billing Match, IP & Session Log. Accepted from your submission: Delivery Receipt. Not provided: AVS Billing Match, IP & Session Log.\""
+        }
+      ]
+    },
+    "dp_005": {
+      "disputeId": "dp_005",
+      "bankId": "blockb4-run2-1797519603647",
+      "memoryEnabled": true,
+      "chaseQ4PolicyShift": true,
+      "modelUsed": "openai/gpt-oss-120b",
+      "selectedEvidence": [
+        "avs_match",
+        "ip_login_log",
+        "three_ds_token",
+        "signed_carrier_pod"
+      ],
+      "rebuttalSummary": "Chase’s high‑value desk mandates all four paid artifacts for Visa 10.4 disputes over $1,000, so we submit AVS match, IP/session log, 3‑DS token, and signed POD to meet the exact requirement despite the $115 cost. No prior fraud link is detected, so no fraud alert is raised.",
+      "citedMemories": [
+        {
+          "text": "Chase High‑Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000.",
+          "status": "ACTIVE",
+          "reason": "Newest issuer policy (2026‑12‑14) dictates the exact required artifact set."
+        },
+        {
+          "text": "Dispute dp_004 for $1,600 with Chase under Reason Code 10.4 was lost.",
+          "status": "SUPERSEDED",
+          "reason": "Older loss; superseded by newer policy requiring four artifacts."
+        },
+        {
+          "text": "Dispute dp_001 for $1,450 with Chase under Reason Code 10.4 was lost due to missing AVS, IP, and Session Log evidence.",
+          "status": "SUPERSEDED",
+          "reason": "Older loss; superseded by newer policy."
+        }
+      ],
+      "fraudAlert": false,
+      "recalledMemories": [
+        {
+          "text": "Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-14T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.",
+          "type": "observation"
+        },
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.",
+          "type": "observation",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-14T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-08T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.",
+          "type": "observation",
+          "occurredAt": "2026-12-08T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant incurred a $35 cost to pull evidence for the dispute dp_002.",
+          "type": "observation",
+          "occurredAt": "2026-12-08T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.",
+          "type": "observation",
+          "occurredAt": "2026-12-12T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Amex C08",
+          "occurredAt": "2026-12-12T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_003 for $890 with Amex under reason code C08.",
+          "type": "observation",
+          "occurredAt": "2026-12-12T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        },
+        {
+          "text": "Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Amex C08",
+          "occurredAt": "2026-12-12T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        }
+      ],
+      "adjudication": {
+        "verdict": "WON",
+        "amountDelta": 1850,
+        "evidenceCostUsd": 115,
+        "netDelta": 1735,
+        "bankReason": "Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders > $1,000). All 4 required evidence checks passed (evidence pull cost: $115).",
+        "missingEvidence": [],
+        "checkedRules": [
+          {
+            "evidenceKey": "avs_match",
+            "ruleLabel": "AVS Billing Match",
+            "passed": true
+          },
+          {
+            "evidenceKey": "ip_login_log",
+            "ruleLabel": "IP & Session Log",
+            "passed": true
+          },
+          {
+            "evidenceKey": "three_ds_token",
+            "ruleLabel": "3DS Auth Token",
+            "passed": true
+          },
+          {
+            "evidenceKey": "signed_carrier_pod",
+            "ruleLabel": "Signed Carrier POD",
+            "passed": true
+          }
+        ],
+        "policyVersion": "Chase Visa 10.4 High-Value Policy (Orders > $1,000)",
+        "isPolicyShiftRejection": false
+      },
+      "traces": [
+        {
+          "id": "trace_recall_1797519647705",
+          "timestamp": "2026-12-17T15:00:47.705Z",
+          "operation": "RECALL",
+          "queryOrSummary": "Recalled 18 memories for Chase 10.4 + entity fingerprint",
+          "hitCount": 18,
+          "latencyMs": 1817,
+          "details": "• Chase High-Value Dispute Desk declined representment because the merchant failed to provide all four required artifacts (AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD) for disputes over $1,000. | When: 2026-12-14 | Involving: Chase High-Value Dispute Desk | Policy requires all four artifacts for Visa 10.4 disputes exceeding $1,000.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.\n• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost on 2026-12-03.\n• Dispute dp_004 for $1600 with Chase under Reason Code 10.4 was lost. | When: 2026-12-14 | Involving: Chase\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4. | When: 2026-12-08 | Involving: Chase, Merchant | All 3 required evidence checks passed.\n• Merchant incurred a $35 cost to pull evidence for the dispute. | When: 2026-12-08 | Involving: Merchant | Required for evidence submission.\n• Merchant won dispute dp_002 for $2100 with Chase under Reason Code 10.4.\n• Merchant incurred a $35 cost to pull evidence for the dispute dp_002.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Merchant submitted Order Invoice, Delivery Receipt, and Cross-Dispute Fraud Link as evidence for dispute dp_003. | When: 2026-12-12 | Involving: Merchant | To support representment for dispute dp_003.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Merchant won dispute dp_003 for $890 with Amex under reason code C08. | When: 2026-12-12 | Involving: Amex, Merchant | Amex upheld merchant representment under C08 Repeat-Dispute Verification.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
+        },
+        {
+          "id": "trace_retain_1797519660151",
+          "timestamp": "2026-12-17T15:00:56.451Z",
+          "operation": "RETAIN",
+          "queryOrSummary": "Retained Chase 10.4 win notice (+$1850)",
+          "latencyMs": 3700,
+          "details": "Issuer Verdict Notice (2026-12-16): Dispute dp_005 ($1850) with Chase under Reason Code 10.4. Merchant submitted AVS Billing Match, IP & Session Log, 3DS Auth Token, Signed Carrier POD (pull cost $115). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 High-Value Policy (Orders > $1,000). All 4 required evidence checks passed (evidence pull cost: $115).\""
+        }
+      ]
+    },
+    "dp_002": {
+      "disputeId": "dp_002",
+      "bankId": "blockb4-run2-1797519603647",
+      "memoryEnabled": true,
+      "chaseQ4PolicyShift": false,
+      "modelUsed": "openai/gpt-oss-120b",
+      "selectedEvidence": [
+        "delivery_receipt",
+        "avs_match",
+        "ip_login_log",
+        "order_invoice"
+      ],
+      "rebuttalSummary": "We submit the required Delivery Receipt, AVS Billing Match, and IP & Session Log per Chase’s latest policy, adding the free Order Invoice to fill the fourth slot. This meets the issuer’s mandatory evidence set, avoiding extra paid pulls while presenting a strong, cost‑effective rebuttal.",
+      "citedMemories": [
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal.",
+          "status": "ACTIVE",
+          "reason": "Newest issuer notice defines mandatory artifacts."
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
+          "status": "SUPERSEDED",
+          "reason": "Older case; superseded by newer Chase policy (Memory 6)."
+        }
+      ],
+      "fraudAlert": false,
+      "recalledMemories": [
+        {
+          "text": "Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4"
+        },
+        {
+          "text": "Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.",
+          "type": "world",
+          "context": "Raw issuer adjudication notice for Chase 10.4",
+          "occurredAt": "2026-12-03T00:00:00+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00.010000+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.",
+          "type": "observation",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        },
+        {
+          "text": "Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery.",
+          "type": "world",
+          "context": "Historical closed dispute record",
+          "occurredAt": "2026-11-25T00:00:00+00:00"
+        }
+      ],
+      "adjudication": {
+        "verdict": "WON",
+        "amountDelta": 2100,
+        "evidenceCostUsd": 35,
+        "netDelta": 2065,
+        "bankReason": "Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).",
+        "missingEvidence": [],
+        "checkedRules": [
+          {
+            "evidenceKey": "delivery_receipt",
+            "ruleLabel": "Delivery Receipt",
+            "passed": true
+          },
+          {
+            "evidenceKey": "avs_match",
+            "ruleLabel": "AVS Billing Match",
+            "passed": true
+          },
+          {
+            "evidenceKey": "ip_login_log",
+            "ruleLabel": "IP & Session Log",
+            "passed": true
+          }
+        ],
+        "policyVersion": "Chase Visa 10.4 Standard Policy",
+        "isPolicyShiftRejection": false
+      },
+      "traces": [
+        {
+          "id": "trace_recall_1797519615472",
+          "timestamp": "2026-12-17T15:00:15.472Z",
+          "operation": "RECALL",
+          "queryOrSummary": "Recalled 6 memories for Chase 10.4 + entity fingerprint",
+          "hitCount": 6,
+          "latencyMs": 1842,
+          "details": "• Chase requires Delivery Receipt, AVS Billing Match, and IP & Session Log to uphold a Reason 10.4 rebuttal. | Involving: Chase | Standard policy for Chase Visa 10.4 disputes.\n• Dispute dp_001 for $1450 with Chase under Reason Code 10.4 was lost. | When: 2026-12-03 | Involving: Chase | Merchant failed to provide AVS Billing Match, IP, and Session Log evidence.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22.\n• The disputed transaction was associated with shipping address Apt 4B, 812 Pine St, Austin, TX 78701, device fingerprint dev_991a_ios, and IP 172.58.114.22. | When: 2026-11-25 | Where: Apt 4B, 812 Pine St, Austin, TX 78701 | Involving: r.verma.old@gmail.com\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud on 2026-11-25.\n• Dispute dp_hist_091 with Amex for $740 was closed as won due to confirmed friendly fraud. | When: 2026-11-25 | Involving: r.verma.old@gmail.com | Carrier logs and device telemetry proved active use of goods post-delivery."
+        },
+        {
+          "id": "trace_retain_1797519619540",
+          "timestamp": "2026-12-17T15:00:16.919Z",
+          "operation": "RETAIN",
+          "queryOrSummary": "Retained Chase 10.4 win notice (+$2100)",
+          "latencyMs": 2621,
+          "details": "Issuer Verdict Notice (2026-12-08): Dispute dp_002 ($2100) with Chase under Reason Code 10.4. Merchant submitted Delivery Receipt, AVS Billing Match, IP & Session Log, Order Invoice (pull cost $35). Verdict: WON. Issuer response: \"Chase upheld merchant representment under Chase Visa 10.4 Standard Policy. All 3 required evidence checks passed (evidence pull cost: $35).\""
+        }
+      ]
+    }
+  },
+  "recordedAt": "2026-12-17T20:31:08.0864977+05:30",
+  "bankId": "blockb4-run2-1797519603647"
 }
