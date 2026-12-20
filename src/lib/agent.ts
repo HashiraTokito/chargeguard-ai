@@ -82,7 +82,9 @@ function getHindsightClient(): HindsightClient {
     process.env.HINDSIGHT_BASE_URL?.trim() || "https://api.hindsight.vectorize.io";
 
   if (!apiKey) {
-    throw new Error("Missing HINDSIGHT_API_KEY in .env.local");
+    throw new Error(
+      "Missing HINDSIGHT_API_KEY. Add it in Vercel Project Settings → Environment Variables (Production) and redeploy, or set it in .env.local."
+    );
   }
 
   return new HindsightClient({ baseUrl, apiKey });
@@ -91,7 +93,9 @@ function getHindsightClient(): HindsightClient {
 function getGroqClient(): Groq {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error("Missing GROQ_API_KEY in .env.local");
+    throw new Error(
+      "Missing GROQ_API_KEY. Add it in Vercel Project Settings → Environment Variables (Production) and redeploy, or set it in .env.local."
+    );
   }
   return new Groq({ apiKey });
 }

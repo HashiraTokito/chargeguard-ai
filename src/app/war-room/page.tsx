@@ -881,7 +881,14 @@ export default function DisputeWarRoom() {
               {selectedDispute.id.toUpperCase()}
             </div>
             <span className="mono hint-text">
-              Packet Cap: 4 • Banks: {bankId ? `${bankId}-issuer / -merchant` : "seeding..."}
+              Packet Cap: 4 • Banks:{" "}
+              {isReplayMode
+                ? "Recorded Replay"
+                : bankId
+                  ? `${bankId}-issuer / -merchant`
+                  : error
+                    ? "not connected"
+                    : "seeding..."}
             </span>
           </div>
 
